@@ -21,7 +21,7 @@ describe("package README", () => {
 
   test("documents the key CLI flags", () => {
     const raw = readFileSync(README, "utf8");
-    for (const flag of ["--fix", "--format", "--max-warnings", "--strict", "--root"]) {
+    for (const flag of ["--fix", "--format", "--max-warnings", "--strict", "--root", "--explain-load"]) {
       expect(raw).toContain(flag);
     }
   });

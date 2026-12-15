@@ -1,3 +1,5 @@
+import type { ToolLoad } from "./load-model.ts";
+
 /** Finding severity, in descending priority order. */
 export const SEVERITIES = ["error", "warn", "info"] as const;
 export type Severity = (typeof SEVERITIES)[number];
@@ -92,4 +94,6 @@ export interface LintResult {
   findings: Finding[];
   score: number;
   grade: Grade;
+  /** Per-tool load report; set by the CLI's --explain-load only. */
+  load?: ToolLoad[];
 }

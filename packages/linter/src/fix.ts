@@ -21,6 +21,9 @@ function normalizeFinalNewline(content: string): { out: string; changed: boolean
   return { out, changed: out !== content };
 }
 
+/** A code fence line: the fence run (3+ backticks or tildes), then the rest. */
+const FENCE_LINE = /^\s*(`{3,}|~{3,})(.*)$/;
+
 /**
  * Wrap standalone bare command lines (surrounded by blank lines / boundaries
  * and not already inside a fence) in a ```bash fence. Conservative: only acts
@@ -29,13 +32,25 @@ function normalizeFinalNewline(content: string): { out: string; changed: boolean
 function wrapBareCommands(content: string): { out: string; changed: boolean } {
   const lines = content.split("\n");
   const result: string[] = [];
-  let inFence = false;
+  // The open fence run; only the same character, at least as long and with
+  // no info string, closes it (CommonMark), so ```` blocks may hold ```.
+  let openFence: string | null = null;
   let changed = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    if (/^\s*(```|~~~)/.test(line)) {
-      inFence = !inFence;
+    const fence = FENCE_LINE.exec(line);
+    if (fence) {
+      const run = fence[1]!;
+      if (openFence === null) {
+        openFence = run;
+      } else if (
+        run[0] === openFence[0] &&
+        run.length >= openFence.length &&
+        fence[2]!.trim() === ""
+      ) {
+        openFence = null;
+      }
       result.push(line);
       continue;
     }
@@ -44,7 +59,7 @@ function wrapBareCommands(content: string): { out: string; changed: boolean } {
     const isolated =
       (prev === undefined || prev.trim() === "") &&
       (next === undefined || next.trim() === "");
-    if (!inFence && isolated && BARE_COMMAND.test(line.trim())) {
+    if (openFence === null && isolated && BARE_COMMAND.test(line.trim())) {
       result.push("```bash");
       result.push(line.trim());
       result.push("```");
@@ -56,13 +71,23 @@ function wrapBareCommands(content: string): { out: string; changed: boolean } {
   return { out: result.join("\n"), changed };
 }
 
+/** The file's dominant line ending, so fixes never produce mixed endings. */
+function detectEol(content: string): "\r\n" | "\n" {
+  const crlf = content.match(/\r\n/g)?.length ?? 0;
+  const lf = (content.match(/\n/g)?.length ?? 0) - crlf;
+  return crlf > lf ? "\r\n" : "\n";
+}
+
 /**
  * Apply only HIGH-confidence, safe autofixes. Filename casing and content
- * rewrites are intentionally NOT autofixed (advisory only).
+ * rewrites are intentionally NOT autofixed (advisory only). The file's line
+ * ending style (LF or CRLF) is preserved.
  */
 export function applyFixes(raw: string): FixResult {
   const applied: string[] = [];
-  let content = raw;
+  const eol = detectEol(raw);
+  // Fix LF-normalized text, then restore the file's line endings.
+  let content = raw.replace(/\r\n/g, "\n");
 
   const ws = stripTrailingWhitespace(content);
   if (ws.changed) {
@@ -82,5 +107,7 @@ export function applyFixes(raw: string): FixResult {
     applied.push("final-newline");
   }
 
-  return { content, changed: applied.length > 0, applied };
+  if (applied.length === 0) return { content: raw, changed: false, applied };
+  if (eol === "\r\n") content = content.replace(/\n/g, "\r\n");
+  return { content, changed: true, applied };
 }

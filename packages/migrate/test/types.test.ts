@@ -2,13 +2,14 @@ import { test, expect, describe } from "bun:test";
 import { SourceFormat, type ParsedRule, type ConversionResult } from "../src/types";
 
 describe("core types", () => {
-  test("SourceFormat enum lists all six formats", () => {
+  test("SourceFormat enum lists all seven formats", () => {
     expect(SourceFormat.Cursor).toBe("cursor");
     expect(SourceFormat.Claude).toBe("claude");
     expect(SourceFormat.Windsurf).toBe("windsurf");
     expect(SourceFormat.Copilot).toBe("copilot");
     expect(SourceFormat.Cline).toBe("cline");
     expect(SourceFormat.Aider).toBe("aider");
+    expect(SourceFormat.Gemini).toBe("gemini");
   });
 
   test("a ParsedRule and ConversionResult are structurally usable", () => {

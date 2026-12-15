@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parseFrontmatter } from "../frontmatter";
-import { splitCommaGlobs } from "../glob";
+import { normalizeGlobs } from "../glob";
 import { SourceFormat, type ParsedRule, type Scope } from "../types";
 
 /** Recursively list files under `dir` with a given extension, relative to `root`. */
@@ -53,15 +53,17 @@ export function convertCursor(root: string): ParsedRule[] {
 
     const description = typeof data.description === "string" ? data.description : undefined;
     const alwaysApply = data.alwaysApply === true;
-    // Cursor `globs` is a bare COMMA-SEPARATED string, not a YAML array.
-    const globsRaw = typeof data.globs === "string" ? data.globs : "";
-    const globs = splitCommaGlobs(globsRaw);
+    // Cursor writes `globs` as a bare COMMA-SEPARATED string; tolerate YAML arrays too.
+    const globs = normalizeGlobs(data.globs);
 
     let scope: Scope;
     if (alwaysApply) {
       scope = { mode: "always", description };
     } else if (globs.length > 0) {
       scope = { mode: "glob", globs, description };
+    } else if (description) {
+      // Cursor "Agent Requested": the model decides from the description.
+      scope = { mode: "agent", description };
     } else {
       scope = { mode: "manual", description };
     }

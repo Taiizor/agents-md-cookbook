@@ -5,8 +5,45 @@ import type { Rule, Finding } from "../types.ts";
 /** Years older than this (relative to a fixed baseline) are flagged as stale. */
 export const STALE_YEAR_BEFORE = 2024;
 
-/** Matches inline-code path-like tokens (contain a slash or a dotted file). */
-const PATHLIKE = /^[\w.@\-]+(?:\/[\w.@\-]+)+\/?$|^[\w\-]+\.[a-z0-9]{1,6}$/i;
+/**
+ * Lowercase file extensions that make a slashless token (`README.md`,
+ * `package.json`) a file reference. Without one, a dotted token such as
+ * `db.order` or `StyleSheet.create` is a code identifier, not a path.
+ * Extensions that collide with common member names (`log`, `c`, `h`,
+ * `sum`) are left out on purpose.
+ */
+const FILE_EXTENSIONS = [
+  "md", "mdx", "markdown", "txt", "rst", "adoc",
+  "ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "vue", "svelte", "astro",
+  "json", "jsonc", "json5", "yaml", "yml", "toml", "ini", "xml", "csv", "env", "lock",
+  "py", "pyi", "ipynb", "go", "mod", "rs", "java", "kt", "kts", "gradle", "scala",
+  "cs", "csproj", "sln", "rb", "php", "swift", "dart", "ex", "exs", "lua", "cpp", "hpp",
+  "sh", "bash", "zsh", "ps1", "bat", "sql", "prisma", "graphql", "gql", "proto",
+  "html", "htm", "css", "scss", "sass", "less", "tf", "hcl", "nix",
+];
+
+/**
+ * Matches inline-code path-like tokens: anything with a slash, or a
+ * slashless file name ending in one of FILE_EXTENSIONS.
+ */
+const PATHLIKE = new RegExp(
+  String.raw`^[\w.@\-]+(?:\/[\w.@\-]+)+\/?$|^[\w\-]+\.(?:${FILE_EXTENSIONS.join("|")})$`,
+);
+
+/**
+ * Path-shaped tokens that are not repo paths: package specs (`@types/node`,
+ * `pkg@1.2`, `actions/checkout@v4`), git refs (`origin/main`), product names
+ * (`Node.js`, `Next.js`), versions (`v1.2`, `3.12`, `20.x`) and runtime
+ * environment objects (`process.env`, `Bun.env`).
+ */
+const NOT_A_PATH: RegExp[] = [
+  /^@/,
+  /[^/]@/,
+  /^(?:origin|upstream|refs)\//,
+  /^[A-Z][\w-]*\.js$/,
+  /^v?\d+(?:\.(?:\d+|x|\*))+$/i,
+  /^(?:process|Bun|Deno|Rails)\.env$/,
+];
 
 function inlineCodeTokens(doc: { commands: { text: string }[]; raw: string }): string[] {
   const tokens = new Set<string>();
@@ -34,6 +71,7 @@ export const referencedPathsRule: Rule = {
       const candidate = token.replace(/^\.\//, "");
       if (!PATHLIKE.test(candidate)) continue;
       if (candidate.includes(" ")) continue;
+      if (NOT_A_PATH.some((re) => re.test(candidate))) continue;
       const abs = isAbsolute(candidate)
         ? candidate
         : join(doc.repoRoot, candidate);
@@ -74,11 +112,13 @@ export const referencedScriptsRule: Rule = {
       return [];
     }
     const findings: Finding[] = [];
-    const re = /\b(?:npm|bun|pnpm|yarn)\s+run\s+([\w:-]+)/g;
+    const re = /\b(?:npm|bun|pnpm|yarn)\s+run\s+([\w:./\\-]+)/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(doc.raw)) !== null) {
-      const script = m[1]!;
-      if (!(script in scripts)) {
+      const script = m[1]!.replace(/\.+$/, "");
+      // `bun run src/index.ts` runs a file, not a package.json script.
+      const looksLikeFile = /[/\\]/.test(script) || /\.[a-z][a-z0-9]*$/i.test(script);
+      if (!(script in scripts) && !looksLikeFile) {
         const line = doc.raw.slice(0, m.index).split("\n").length;
         findings.push({
           ruleId: "AMC-SCRIPT",

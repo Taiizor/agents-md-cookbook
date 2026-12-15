@@ -43,6 +43,17 @@ describe("copilot converter", () => {
     expect(r.scope?.description).toBe("TS rules");
   });
 
+  test("brace groups in applyTo are kept intact", () => {
+    mkdirSync(join(dir, ".github", "instructions"), { recursive: true });
+    writeFileSync(
+      join(dir, ".github", "instructions", "tsx.instructions.md"),
+      "---\napplyTo: \"**/*.{ts,tsx}\"\n---\nUse strict mode.\n",
+    );
+    const r = convertCopilot(dir)[0]!;
+    expect(r.scope?.mode).toBe("glob");
+    expect(r.scope?.globs).toEqual(["**/*.{ts,tsx}"]);
+  });
+
   test("excludeAgent is recorded on the scope", () => {
     mkdirSync(join(dir, ".github", "instructions"), { recursive: true });
     writeFileSync(

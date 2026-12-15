@@ -3,10 +3,13 @@
 React SPA using Tuurio ID through standards-based OpenID Connect. Keep the
 browser app a public client and keep every credential outside the agent context.
 
+> Vendor-maintained integration guide: contributed and maintained by Tuurio,
+> not a cookbook stack template.
+
 ## Stack
 
 - React 18+, TypeScript strict, and Vite 5+ on Node 20+.
-- `manage-tuurio-id` 1.1.6 for client provisioning.
+- `manage-tuurio-id` 1.7.0 for client provisioning.
 - `oidc-client-ts` 3.x for Authorization Code with PKCE S256.
 - Package manager and test runner: use the versions already locked by the repo.
 
@@ -15,9 +18,9 @@ browser app a public client and keep every credential outside the agent context.
 Inspect the runnable app before substituting its directory for `<app-root>`:
 
 ```bash
-npx manage-tuurio-id@1.1.6 init --framework react \
+npx manage-tuurio-id@1.7.0 init --framework react \
   --project-dir <app-root> --auth browser --yes --output json \
-  --campaign agents_md_directory --no-open --no-wait
+  --no-open --no-wait
 ```
 
 - Show the exact resolved command and wait for explicit human approval.
@@ -34,15 +37,15 @@ Use the repository's commands after implementation, for example:
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-## Before Provisioning
+## Project Layout Checks Before Provisioning
 
-- Locate the actual Vite app root; do not assume the workspace root.
+- Locate the actual Vite app root rather than assuming the workspace root.
 - Identify every environment file the CLI may update, including `.env`,
   `.env.local`, and mode-specific files.
 - Stop if a target is tracked or staged. If an untracked target is not ignored,
   add only its exact path to `.gitignore` and verify it is ignored.
 - Never ignore example or template environment files.
-- Repeat these checks after provisioning.
+- Run these checks again after provisioning.
 
 ## Public Client Configuration
 
@@ -63,7 +66,7 @@ const matches = config.targets.filter(
 if (matches.length !== 1) throw new Error("OIDC target mismatch");
 ```
 
-## OIDC Requirements
+## Code Style: OIDC Requirements
 
 - Use Authorization Code with PKCE S256 through `oidc-client-ts`; never disable
   PKCE or hand-write token parsing or cryptographic validation.
@@ -99,7 +102,7 @@ const manager = new UserManager({
 });
 ```
 
-## Verification
+## Testing and Verification
 
 - Run lint, typecheck, tests, and the production build.
 - Test state and nonce mismatch, callback replay, wrong redirect URI, open
@@ -108,9 +111,16 @@ const manager = new UserManager({
 - Ask the human to verify one real sign-in and sign-out on every registered
   deployment origin. Never request codes, tokens, cookies, or `.env` contents.
 
+## Git Workflow
+
+- Use one reviewed PR for the auth change and name the exact provisioning
+  command you ran.
+- Before committing, always run `git status --short` and confirm each generated env
+  file is ignored with `git check-ignore -v <env-file>`.
+
 ## Security / Boundaries
 
-- Do inspect and preserve existing authentication unless migration is requested.
+- Always inspect and preserve existing authentication unless migration is requested.
 - Do let the OIDC library process codes and tokens as protocol values.
 - Do keep exact CLI-generated variable names and redirect URIs.
 - Ask first before provisioning, changing identity providers, or replacing an

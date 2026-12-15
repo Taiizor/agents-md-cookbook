@@ -52,8 +52,13 @@ describe("self-dogfood: templates pass the linter", () => {
         .map((a) => a.replace(/^"|"$/g, ""));
     }
 
-    test("ci.yml dogfood invocation has no --strict (warnings must not fail CI)", () => {
-      expect(dogfoodCiInvocation()).not.toContain("--strict");
+    test("ci.yml dogfood invocation keeps templates warning-free via --max-warnings 0", () => {
+      const argv = dogfoodCiInvocation();
+      // --max-warnings 0 fails CI on any warning; --strict would add nothing.
+      expect(argv).not.toContain("--strict");
+      const i = argv.indexOf("--max-warnings");
+      expect(i).toBeGreaterThan(-1);
+      expect(argv[i + 1]).toBe("0");
     });
 
     test("running the CI dogfood invocation against templates exits 0", async () => {

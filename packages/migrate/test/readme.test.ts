@@ -11,10 +11,15 @@ describe("package README", () => {
     expect(readme).toContain("npx agents-md-migrate");
   });
 
-  test("includes a supported-formats table covering all six sources", () => {
-    for (const f of [".cursorrules", "CLAUDE.md", ".windsurfrules", "copilot-instructions.md", ".clinerules", "CONVENTIONS.md"]) {
+  test("includes a supported-formats table covering all seven sources", () => {
+    for (const f of [".cursorrules", "CLAUDE.md", ".windsurfrules", "copilot-instructions.md", ".clinerules", "CONVENTIONS.md", "GEMINI.md"]) {
       expect(readme).toContain(f);
     }
+  });
+
+  test("documents the --help and --version flags", () => {
+    expect(readme).toContain("--help");
+    expect(readme).toContain("--version");
   });
 
   test("explains the lossy-mapping caveats", () => {

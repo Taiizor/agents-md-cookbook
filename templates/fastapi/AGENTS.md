@@ -1,10 +1,14 @@
 # AGENTS.md
 
-FastAPI service. Replace the bracketed bits with your project's details.
+FastAPI service. Example names and paths below (e.g. `app.main:app`,
+`tests/test_orders.py`, `get_db`) are placeholders; replace them with your
+project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Python 3.12, FastAPI + Uvicorn, Pydantic v2.
+- Python 3.14, FastAPI + Uvicorn, Pydantic v2.
 - Dependency/runner: **uv**. Lint: Ruff. Type check: mypy. Tests: pytest.
 
 ## Setup
@@ -84,5 +88,7 @@ async def create_order(body: OrderIn, db=Depends(get_db)):
 - Never: disable Pydantic validation or accept raw `dict` request bodies.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Service layout & dependencies: `docs/architecture.md`.

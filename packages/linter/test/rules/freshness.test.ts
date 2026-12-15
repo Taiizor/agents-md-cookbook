@@ -50,6 +50,58 @@ describe("AMC-PATH referenced paths exist", () => {
     expect(f[0]!.ruleId).toBe("AMC-PATH");
     expect(f[0]!.severity).toBe("error");
   });
+
+  test("ignores package names, git refs, product names and versions", () => {
+    const doc = parseDocument(
+      [
+        "Install `@types/node` and `@scope/pkg`; pin `actions/checkout@v4`.",
+        "Rebase on `origin/main` or `upstream/main`.",
+        "Requires `Node.js` (or `Next.js`) `v1.2` / `3.12` / `20.x`.",
+        "",
+      ].join("\n"),
+      { filename: "AGENTS.md", root: repo },
+    );
+    expect(referencedPathsRule.check(doc)).toEqual([]);
+  });
+
+  test("still flags real missing paths next to excluded tokens", () => {
+    const doc = parseDocument(
+      "Uses `@types/node` on `origin/main`. See `src/missing.ts` and `docs/api.md`.\n",
+      { filename: "AGENTS.md", root: repo },
+    );
+    const f = referencedPathsRule.check(doc);
+    expect(f.map((x) => x.message)).toEqual([
+      "Referenced path `src/missing.ts` does not exist in the repo.",
+      "Referenced path `docs/api.md` does not exist in the repo.",
+    ]);
+  });
+
+  test("ignores slashless dotted identifiers (no known file extension)", () => {
+    const doc = parseDocument(
+      [
+        "Query `db.order`, style with `StyleSheet.create`, read `config.issuer`.",
+        "Train via `src.train`; log with `console.log`; env from `process.env`.",
+        "Guard it with `threading.Lock`.",
+        "",
+      ].join("\n"),
+      { filename: "AGENTS.md", root: repo },
+    );
+    expect(referencedPathsRule.check(doc)).toEqual([]);
+  });
+
+  test("still flags missing slashless files with a known extension", () => {
+    const doc = parseDocument(
+      "Read `README.md`, `package.json`, `tsconfig.json` and `Cargo.lock`.\n",
+      { filename: "AGENTS.md", root: repo },
+    );
+    const f = referencedPathsRule.check(doc);
+    // package.json exists in the fixture repo; the other three do not.
+    expect(f.map((x) => x.message)).toEqual([
+      "Referenced path `README.md` does not exist in the repo.",
+      "Referenced path `tsconfig.json` does not exist in the repo.",
+      "Referenced path `Cargo.lock` does not exist in the repo.",
+    ]);
+  });
 });
 
 describe("AMC-SCRIPT referenced npm scripts exist", () => {
@@ -69,6 +121,25 @@ describe("AMC-SCRIPT referenced npm scripts exist", () => {
     const f = referencedScriptsRule.check(doc);
     expect(f[0]!.ruleId).toBe("AMC-SCRIPT");
     expect(f[0]!.severity).toBe("warn");
+  });
+
+  test("ignores `run <file>`: a file path is not a script name", () => {
+    const doc = parseDocument(
+      "Run `bun run src/index.ts`, `bun run ./scripts/gen.mjs` or `bun run index.ts`.\nThen npm run build.\n",
+      { filename: "AGENTS.md", root: repo },
+    );
+    expect(referencedScriptsRule.check(doc)).toEqual([]);
+  });
+
+  test("still warns for a missing script next to a file run", () => {
+    const doc = parseDocument(
+      "Run `bun run src/index.ts`, then `npm run nope`.\n",
+      { filename: "AGENTS.md", root: repo },
+    );
+    const f = referencedScriptsRule.check(doc);
+    expect(f.map((x) => x.message)).toEqual([
+      'Referenced script "nope" is not defined in package.json.',
+    ]);
   });
 });
 

@@ -1,12 +1,16 @@
 # AGENTS.md
 
 Root of a multi-package monorepo. This file holds shared rules; each package
-keeps its own nested `AGENTS.md` with package-specific commands.
+keeps its own nested `AGENTS.md` with package-specific commands. Package
+names and paths below (e.g. `@acme/web`, `apps/api`) are placeholders; replace
+them with your workspace's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Workspace manager: **pnpm 9.x workspaces** + **Turborepo 2.x** for task running.
-- Runtime: **Node 20.x** (see `.nvmrc`); per-package toolchains vary.
+- Workspace manager: **pnpm 12 workspaces** + **Turborepo 2.x** for task running.
+- Runtime: **Node.js 26 LTS** (see `.nvmrc`); per-package toolchains vary.
 - Packages live under `packages/*` and `apps/*`; defer to each package's nested `AGENTS.md`.
 
 ## Project Structure
@@ -88,5 +92,7 @@ Tests: Playwright in `e2e/`. Never call the DB directly — use `@acme/core`.
 
 ## More
 
-- When to split a package: `docs/nesting-monorepos.md`.
-- Dependency graph & ownership: `docs/architecture.md`.
+- When to split a package: the cookbook's
+  [nesting & monorepos guide](https://github.com/Taiizor/agents-md-cookbook/blob/main/docs/nesting-monorepos.md).
+- Optional example — link only if it exists in your repo: dependency graph &
+  ownership in `docs/architecture.md`.

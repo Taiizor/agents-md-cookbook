@@ -1,11 +1,14 @@
 # AGENTS.md
 
-React Native (Expo) mobile app. Replace the bracketed bits with your details.
+React Native (Expo) mobile app. Example names below (e.g. `Greeting`) are
+placeholders; replace them with your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Expo SDK 51, React Native 0.74, TypeScript strict, Expo Router.
-- Package manager: **pnpm 9**. Tests: Jest + React Native Testing Library.
+- Expo SDK 58, React Native 0.88, React 19.3, TypeScript strict, Expo Router.
+- Package manager: **pnpm 12**. Tests: Jest + React Native Testing Library.
 - Lint/format: ESLint + Prettier.
 
 ## Project Structure
@@ -84,5 +87,7 @@ export default function Greeting({ name }: Props) {
 - Never commit secrets.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Navigation & state conventions: `docs/architecture.md`.

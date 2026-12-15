@@ -46,9 +46,13 @@ Every template must:
 - [ ] **Avoid** vague platitudes and long architecture/file-tour prose.
 
 These rules come from the evidence in
-[docs/best-practices.md](./docs/best-practices.md). When `agents-md-lint`
-lands, it will enforce most of them automatically; until then, reviewers check
-by hand.
+[docs/best-practices.md](./docs/best-practices.md). CI lints every template
+with `agents-md-lint` and fails on any error or warning, so run it locally
+first:
+
+```bash
+bun packages/linter/src/cli.ts "templates/**/AGENTS.md" --max-warnings 0
+```
 
 ## Updating the compatibility matrix
 
@@ -64,7 +68,7 @@ by hand.
 ## Editing the handbook
 
 `docs/*.md` should stay evidence-backed. If you add a claim, cite the source
-(GitHub study, ETH Zurich AGENTbench, Augment AuggieBench, philschmid, or
+(GitHub study, ETH Zurich AGENTbench/CTXbench, Augment AuggieBench, philschmid, or
 official tool docs). Keep examples short and runnable.
 
 ## Commit & PR conventions
@@ -73,8 +77,32 @@ official tool docs). Keep examples short and runnable.
   `fix(compat): correct Zed priority order`, `docs(handbook): ...`.
 - Keep commits small and focused (one template or one logical change per PR).
 - Fill in the [pull request template](./.github/pull_request_template.md).
-- A PR is mergeable when CI (link check + content lint) is green and a
-  maintainer approves.
+- A PR is mergeable when CI (content lint, link check, package tests, the
+  Node smoke tests and the Action self-test) is green and a maintainer
+  approves.
+
+## Releasing (maintainers)
+
+Both CLIs are versioned in lockstep with the repo.
+
+1. Bump `version` in `package.json`, `packages/linter/package.json` and
+   `packages/migrate/package.json` to the same value, run `bun install` so
+   `bun.lock` follows, and merge that to `main`.
+2. Tag the merge commit and push the tag:
+
+   ```bash
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
+
+3. [`release.yml`](./.github/workflows/release.yml) checks the versions,
+   runs the tests, publishes both packages to npm with provenance, moves the
+   floating major tag (`v1`) used by the GitHub Action, and creates the
+   GitHub release.
+
+npm auth uses trusted publishing: on npmjs.com, add this repository and the
+`release.yml` workflow as the trusted publisher of both packages. An
+`NPM_TOKEN` repository secret works as a fallback.
 
 ## Code of conduct
 

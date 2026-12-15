@@ -1,7 +1,8 @@
 import type { Rule, Finding } from "../types.ts";
+import { CODEX_BYTE_CAP } from "../load-model.ts";
 
-/** Codex truncates AGENTS.md at 32 KiB by default. */
-export const CODEX_BYTE_CAP = 32768;
+/** Codex truncates AGENTS.md at 32 KiB by default (defined in load-model.ts). */
+export { CODEX_BYTE_CAP };
 
 /**
  * XP-007: error when the file exceeds the Codex byte cap (configurable via

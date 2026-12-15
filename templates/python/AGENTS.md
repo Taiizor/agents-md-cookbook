@@ -1,10 +1,14 @@
 # AGENTS.md
 
-Generic Python project. Replace the bracketed bits with your project's details.
+Generic Python project. Example names and paths below (e.g. `app`,
+`path/to/test_x.py::test_case`) are placeholders; replace them with your
+project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Python 3.12.
+- Python 3.14.
 - Dependency/runner: **uv** (use `uv`, never bare `pip` in the project venv).
 - Lint + format: Ruff. Type check: mypy. Tests: pytest.
 
@@ -84,6 +88,8 @@ def total_qty(items: list[Item]) -> int:
 - Never: silence errors with blanket `# type: ignore` or `# noqa`.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Architecture notes: `docs/architecture.md`.
 - Runbook: `docs/runbook.md`.

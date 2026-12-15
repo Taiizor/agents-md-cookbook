@@ -9,8 +9,11 @@ states the mistake, why it hurts, and the fix. See
 **Mistake:** Running an agent's `/init` (or similar) and committing whatever it
 produces.
 
-**Why it hurts:** In ETH Zurich's AGENTbench, LLM-generated files *reduced*
-task success ~3% and raised inference cost ~20-23%. The generated content is
+**Why it hurts:** In ETH Zurich's study (arXiv:2602.11988), LLM-generated
+files raised inference cost ~20-23% without improving task success. Its first
+version (Feb 2026) reported a ~3% drop; the v3 revision (2026-09-29) finds the
+change not statistically significant and human-written files significantly
+ahead of generated ones. The generated content is
 mostly inferable codebase description that agents do not need — and because
 agents follow the file faithfully, every wrong line is executed.
 
@@ -33,10 +36,12 @@ committing," "Validate request bodies with Zod at the boundary."
 **Mistake:** A 400-line file with a full architecture tour and a file-by-file
 directory listing.
 
-**Why it hurts:** Augment found the sweet spot at 100-150 lines with gains
-reversing beyond ~300; architecture overload cut completeness ~-25%. ETH Zurich
-found detailed overviews do **not** speed file-finding. Tools also truncate:
-Codex at 32 KiB, Windsurf at 6,000 chars/file (12,000 total).
+**Why it hurts:** Augment found the sweet spot at 100-150 lines, with gains
+reversing once files grew past that; in one of its examples an architecture
+overview cut completeness ~25%. ETH Zurich found codebase overviews do **not**
+help agents find relevant files faster. Tools also cap size: Codex stops adding
+files at 32 KiB combined, and Antigravity truncates each rule file after
+24,000 bytes.
 
 **Fix:** Target ~100-150 lines. Cut the architecture essay; link a short
 `docs/architecture.md` instead.
@@ -45,8 +50,9 @@ Codex at 32 KiB, Windsurf at 6,000 chars/file (12,000 total).
 
 **Mistake:** 30+ standalone prohibitions with no guidance on what to do.
 
-**Why it hurts:** Excessive warnings made agents ~2x slower in Augment's eval,
-and a "never" with no "do" can leave the agent stuck.
+**Why it hurts:** In one Augment example, an `AGENTS.md` with 30+ "don't"
+rules made a simple CRUD task take twice as long and come out 20% less
+complete, and a "never" with no "do" can leave the agent stuck.
 
 **Fix:** Keep boundaries few and **pair each with a "do":** "Never edit an
 applied migration — add a new one instead."
@@ -55,9 +61,10 @@ applied migration — add a new one instead."
 
 **Mistake:** Putting important guidance in a `docs/` file that nothing links to.
 
-**Why it hurts:** Doc-discovery rates: `AGENTS.md` ~100%, explicitly linked
-refs >90%, directory READMEs ~40%, **orphan docs <10%**. Unlinked docs are
-effectively invisible to the agent.
+**Why it hurts:** Doc-discovery rates in Augment's eval: `AGENTS.md` ~100%,
+explicitly linked refs >90%, a directory-level README 80%+ (when the agent
+works in that directory), nested READMEs ~40%, **orphan docs <10%**. Unlinked
+docs are effectively invisible to the agent.
 
 **Fix:** Link every reference doc explicitly from `AGENTS.md`, and cap the
 number of links to ~10-15.

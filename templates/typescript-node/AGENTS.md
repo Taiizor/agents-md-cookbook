@@ -1,11 +1,15 @@
 # AGENTS.md
 
-TypeScript Node.js service/library. Replace the bracketed bits with your project.
+TypeScript Node.js service/library. Example names and paths below (e.g.
+`src/foo.test.ts`, `db.items`, `infra/`) are placeholders; replace them with
+your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Node.js 20 LTS, TypeScript 5.5 (strict).
-- Package manager: **pnpm 9** (use `pnpm`, never `npm`/`yarn`).
+- Node.js 26 LTS, TypeScript 6.0 (strict).
+- Package manager: **pnpm 12** (use `pnpm`, never `npm`/`yarn`).
 - Test runner: Vitest. Lint/format: ESLint + Prettier.
 
 ## Setup
@@ -84,6 +88,8 @@ export function listItems(raw: unknown) {
 - Never: silence errors with broad `// eslint-disable` or `// @ts-ignore` to pass CI.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Architecture & conventions: `docs/architecture.md`.
 - API reference: `docs/api.md`.

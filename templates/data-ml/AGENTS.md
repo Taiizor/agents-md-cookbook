@@ -1,10 +1,14 @@
 # AGENTS.md
 
-Data science / ML project. Replace the bracketed bits with your details.
+Data science / ML project. Example names and paths below (e.g. `src.train`,
+`configs/baseline.yaml`) are placeholders; replace them with your project's
+own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Python 3.12, pandas/polars + scikit-learn/PyTorch.
+- Python 3.14, pandas/polars + scikit-learn/PyTorch.
 - Dependency/runner: **uv**. Lint/format: Ruff. Tests: pytest.
 - Experiment tracking: MLflow. Notebooks live in `notebooks/`.
 
@@ -77,5 +81,7 @@ def split(df, *, seed: int = 42):
 - Never: train on the test split or leak target columns into features.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Pipeline & data lineage: `docs/architecture.md`.

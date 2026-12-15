@@ -1,7 +1,7 @@
 {
   "name": "agents-md-migrate",
-  "version": "1.0.1",
-  "description": "Convert legacy AI-assistant rule files (.cursorrules, CLAUDE.md, .windsurfrules, Copilot, Cline, Aider) into a single tested AGENTS.md.",
+  "version": "1.1.0",
+  "description": "Convert legacy AI-assistant rule files (.cursorrules, CLAUDE.md, GEMINI.md, .windsurfrules, Copilot, Cline, Aider) into a single tested AGENTS.md.",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -34,7 +34,7 @@
     "typescript": "^7.0.2"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "keywords": [
     "agents.md",

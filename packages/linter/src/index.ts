@@ -20,6 +20,11 @@ export { allRules, standaloneRules, freshnessRules } from "./rules/index.ts";
 export { scoreDocument, gradeFor, WEIGHTS } from "./scoring.ts";
 export { applyFixes } from "./fix.ts";
 export { parseDocument } from "./document.ts";
+export { explainLoad, VERIFIED } from "./load-model.ts";
+export type { LoadReport, LoadStatus, ToolLoad, ExplainOptions } from "./load-model.ts";
+
+/** Rules that fall back to another rule's config: the Codex byte cap is set once on XP-007. */
+const SHARED_CONFIG: Record<string, string> = { "AMC-CODEX-CHAIN": "XP-007" };
 
 /** Options for the single-string lint entry point. */
 export interface LintContentOptions extends LintOptions {
@@ -37,7 +42,10 @@ export function lint(content: string, options: LintContentOptions = {}): LintRes
   const findings: Finding[] = [];
   for (const rule of allRules) {
     if (rule.requiresRepo && !doc.repoRoot) continue;
-    const config = options.ruleConfig?.[rule.id];
+    const shared = SHARED_CONFIG[rule.id];
+    const config =
+      options.ruleConfig?.[rule.id] ??
+      (shared !== undefined ? options.ruleConfig?.[shared] : undefined);
     findings.push(...rule.check(doc, config));
   }
   findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));

@@ -1,10 +1,14 @@
 # AGENTS.md
 
-[One sentence: what this project is and what stack it uses.]
+[One sentence: what this project is and what stack it uses.] Bracketed text
+and the example commands and paths below are placeholders; replace them with
+your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Node.js 20.x LTS (swap in your runtime, e.g. Python 3.12 / Go 1.22).
+- Node.js 26 LTS (swap in your runtime, e.g. Python 3.14 / Go 1.27).
 - Use the lockfile's package manager; do not switch managers mid-project.
 
 ## Commands

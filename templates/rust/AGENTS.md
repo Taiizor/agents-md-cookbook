@@ -1,11 +1,14 @@
 # AGENTS.md
 
-Rust crate/workspace. Replace the bracketed bits with your project's details.
+Rust crate/workspace. Example names below (e.g. `Config`, `ConfigError`,
+`some_test`) are placeholders; replace them with your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Rust 1.79 stable (pinned in `rust-toolchain.toml`), 2021 edition.
-- Build/test: Cargo 1.79 (+ cargo-nextest 0.9). Lint: Clippy. Format: rustfmt.
+- Rust 1.100 stable (pinned in `rust-toolchain.toml`), 2024 edition.
+- Build/test: Cargo 1.100 (+ cargo-nextest 0.9). Lint: Clippy. Format: rustfmt.
 
 ## Project Structure
 
@@ -79,5 +82,7 @@ pub fn load(path: &Path) -> Result<Config, ConfigError> {
 - Never commit secrets or `.env`.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Crate/module layout: `docs/architecture.md`.

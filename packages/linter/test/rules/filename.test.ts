@@ -16,6 +16,18 @@ describe("AMC-FILENAME", () => {
     expect(check("packages/api/AGENTS.md")).toEqual([]);
   });
 
+  test("accepts AGENTS.override.md (Codex) and AGENTS.local.md (Devin Desktop)", () => {
+    expect(check("AGENTS.override.md")).toEqual([]);
+    expect(check("AGENTS.local.md")).toEqual([]);
+    expect(check("packages/api/AGENTS.override.md")).toEqual([]);
+  });
+
+  test("rejects near-misses of the variant names", () => {
+    expect(check("agents.override.md").length).toBe(1);
+    expect(check("AGENTS.Local.md").length).toBe(1);
+    expect(check("AGENTS.overrides.md").length).toBe(1);
+  });
+
   test("rejects lowercase agents.md", () => {
     const f = check("agents.md");
     expect(f.length).toBe(1);

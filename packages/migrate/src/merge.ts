@@ -63,14 +63,27 @@ function splitSections(markdown: string): Section[] {
   return sections;
 }
 
+/** Normalize CRLF to LF so a hand-edited Windows file compares equal to generated text. */
+function normalizeEol(text: string): string {
+  return text.replace(/\r\n/g, "\n");
+}
+
 /**
  * Merge `additions` into `existing` markdown, appending only sections that are
  * not already present. A section is considered a duplicate when an existing
- * section shares the same heading AND the same content hash.
+ * section shares the same heading AND the same content hash, or when its text
+ * already appears verbatim (on line boundaries) anywhere in `existing`.
  */
 export function mergeSections(existing: string, additions: string): string {
   if (existing.trim() === "") return additions;
   if (additions.trim() === "") return existing;
+
+  // A block appended by a previous run lands inside whatever section precedes
+  // it (e.g. after a hand-written "## Notes"), so the per-section hashes below
+  // cannot see it. Look for the block's exact text instead.
+  const haystack = `\n${normalizeEol(existing)}\n`;
+  const alreadyPresent = (block: string): boolean =>
+    haystack.includes(`\n${normalizeEol(block).trim()}\n`);
 
   const existingSections = splitSections(existing);
   const existingKeys = new Set(
@@ -96,13 +109,13 @@ export function mergeSections(existing: string, additions: string): string {
       // Headingless preamble (bare rule file). Append only if non-empty and unseen.
       if (section.body.trim() === "") continue;
       const preambleHash = hashBody(section.body);
-      if (existingPreambleHashes.has(preambleHash)) continue;
+      if (existingPreambleHashes.has(preambleHash) || alreadyPresent(section.body)) continue;
       existingPreambleHashes.add(preambleHash);
       newBlocks.push(section.body.trimEnd());
       continue;
     }
     const key = `${section.heading}::${hashBody(section.body)}`;
-    if (existingKeys.has(key)) continue;
+    if (existingKeys.has(key) || alreadyPresent(section.body)) continue;
     existingKeys.add(key);
     newBlocks.push(section.body.trimEnd());
   }

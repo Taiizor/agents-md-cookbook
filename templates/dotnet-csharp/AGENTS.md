@@ -1,18 +1,25 @@
 # AGENTS.md
 
-.NET / C# solution. Replace the bracketed bits with your project's details.
+.NET / C# solution. Example names and paths below (e.g. `src/Api`,
+`OrderServiceTests`, `ConnectionStrings:Default`) are placeholders; replace
+them with your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- .NET 8.0 (LTS) SDK, C# 12, nullable reference types enabled.
-- Build/test: `dotnet` CLI 8.0.x. Tests: xUnit. Format: `dotnet format`.
+- .NET 10 (LTS) SDK, C# 14, nullable reference types enabled.
+- Build/test: `dotnet` CLI 10.0.x. Tests: xUnit. Format: `dotnet format`.
 
 ## Setup
 
 ```bash
-dotnet restore           # restore NuGet packages
-cp .env.example .env     # local config; never commit .env
+dotnet restore                                  # restore NuGet packages
+dotnet user-secrets init --project src/Api      # once: enable dev secrets
+dotnet user-secrets set "ConnectionStrings:Default" "<value>" --project src/Api
 ```
+
+User secrets are for development only and live outside the repo.
 
 ## Commands
 
@@ -31,7 +38,7 @@ dotnet format --verify-no-changes       # format check (used in CI)
 - `src/<Domain>/` — domain & application class libraries.
 - `tests/<Project>.Tests/` — xUnit test projects, one per `src` project.
 - `*.sln`, `Directory.Build.props` — solution and shared MSBuild settings.
-- `appsettings.json`, `.env.example` — config templates (no secrets).
+- `appsettings.json` — non-secret config; dev secrets come from user secrets.
 
 ## Code style
 
@@ -68,15 +75,18 @@ public sealed class OrderService(IOrderRepository repo)
 
 ## Boundaries
 
-- Always: read `.env.example` / `appsettings.json` for config keys.
+- Always: read `appsettings.json` for config keys and store dev secrets with
+  `dotnet user-secrets set`.
 - Always: edit project source under `src/` and add tests under `tests/`.
 - Always: add a new EF Core migration (`dotnet ef migrations add`) for schema changes.
 - Always: fix the root cause when an analyzer flags code.
 - Ask first: before adding NuGet packages or changing `.csproj` `TargetFramework`.
 - Ask first: before editing an already-applied migration's `Up`/`Down`.
-- Never commit secrets, `.env`, or `appsettings.*.json` with real values.
+- Never commit secrets or `appsettings.*.json` with real values.
 - Never suppress analyzer warnings with `#pragma warning disable` to pass CI.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Project/layer layout: `docs/architecture.md`.

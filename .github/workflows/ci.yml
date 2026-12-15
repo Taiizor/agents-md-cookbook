@@ -110,7 +110,7 @@ jobs:
         working-directory: packages/migrate
 
       - name: Self-dogfood — lint all templates with agents-md-lint
-        run: bun packages/linter/dist/cli.js "templates/**/AGENTS.md" --format text
+        run: bun packages/linter/dist/cli.js "templates/**/AGENTS.md" --format text --max-warnings 0
 
   node-smoke:
     # Installs the packed tarballs the way users get them and runs the CLIs
@@ -186,3 +186,60 @@ jobs:
           echo "Smoke rule from cursorrules." > proj/.cursorrules
           ./node_modules/.bin/agents-md-migrate --root proj
           grep -q "Smoke rule from cursorrules." proj/AGENTS.md
+
+  action-self-test:
+    # Runs the composite action from this checkout (uses: ./) against the
+    # freshly packed CLI, so a broken action.yml or CLI entry fails here
+    # instead of in users' workflows.
+    name: GitHub Action self-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        # See the markdown job above: tolerate Dependabot's stale lockfile,
+        # enforce a frozen lockfile for all other actors.
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ "$ACTOR" = "dependabot[bot]" ]; then
+            bun install
+          else
+            bun install --frozen-lockfile
+          fi
+
+      - name: Build and pack the linter
+        id: pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkgs"
+          cd packages/linter
+          bun run build
+          npm pack --pack-destination "$RUNNER_TEMP/pkgs"
+          echo "tarball=$(ls "$RUNNER_TEMP"/pkgs/agents-md-lint-*.tgz)" >> "$GITHUB_OUTPUT"
+
+      - name: Action passes on a clean file
+        uses: ./
+        with:
+          path: packages/linter/test/fixtures/good/AGENTS.md
+          version: file:${{ steps.pack.outputs.tarball }}
+
+      - name: Action runs on a file that must fail
+        id: must-fail
+        continue-on-error: true
+        uses: ./
+        with:
+          path: packages/linter/test/fixtures/stub/AGENTS.md
+          strict: "true"
+          version: file:${{ steps.pack.outputs.tarball }}
+
+      - name: Assert the action failed on that file
+        if: steps.must-fail.outcome != 'failure'
+        run: |
+          echo "::error::the action passed on a file that must fail"
+          exit 1

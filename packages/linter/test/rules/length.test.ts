@@ -32,14 +32,25 @@ describe("XP-007 byte cap", () => {
   });
 });
 
-describe("AGM-003 windsurf char cap", () => {
-  test("warns over 6000 chars in a single file", () => {
+describe("AGM-003 legacy windsurf char limit", () => {
+  test("is info-only over 6000 chars in a single file", () => {
     const doc = parseDocument("a".repeat(WINDSURF_FILE_CHAR_CAP + 1), {
       filename: "AGENTS.md",
     });
     const f = windsurfCharsRule.check(doc);
     expect(f[0]!.ruleId).toBe("AGM-003");
-    expect(f[0]!.severity).toBe("warn");
+    expect(f[0]!.severity).toBe("info");
+    expect(windsurfCharsRule.severity).toBe("info");
+  });
+
+  test("describes the limit as legacy, not current Devin Desktop behavior", () => {
+    const doc = parseDocument("a".repeat(WINDSURF_FILE_CHAR_CAP + 1), {
+      filename: "AGENTS.md",
+    });
+    const message = windsurfCharsRule.check(doc)[0]!.message;
+    expect(message).toContain("legacy");
+    expect(message).toContain("Devin Desktop");
+    expect(message).not.toContain("ignores content");
   });
 
   test("passes under the cap", () => {

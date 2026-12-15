@@ -26,7 +26,7 @@ inputs:
     required: false
     default: "text"
   version:
-    description: agents-md-lint version or semver range to run from npm (e.g. "1" or "1.0.2").
+    description: agents-md-lint version, semver range or other npm spec to run (e.g. "1", "1.1.0", "file:./agents-md-lint.tgz").
     required: false
     default: "1"
 runs:

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, posix } from "node:path";
+import { join, posix, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
+import { isInsideRoot } from "../memory";
 import { SourceFormat, type ParsedRule } from "../types";
 
 /** Normalize a `read:` value (string or array) into a list of relative paths. */
@@ -17,11 +18,14 @@ export function detectAider(root: string): string[] {
   return files;
 }
 
-export function convertAider(root: string): ParsedRule[] {
+export function convertAider(root: string, warnings: string[] = []): ParsedRule[] {
   const rules: ParsedRule[] = [];
+  // Resolved paths already inlined, so `read: CONVENTIONS.md` is not emitted twice.
+  const seen = new Set<string>();
 
   const conv = join(root, "CONVENTIONS.md");
   if (existsSync(conv)) {
+    seen.add(resolve(conv).toLowerCase());
     const body = readFileSync(conv, "utf8").trim();
     if (body !== "") {
       rules.push({
@@ -48,7 +52,15 @@ export function convertAider(root: string): ParsedRule[] {
 
   // Inline referenced read: files.
   for (const rel of normalizeRead(conf.read)) {
-    const target = join(root, rel);
+    const target = resolve(root, rel);
+    // Stay within the repo root: never inline e.g. `read: ../secret.txt`.
+    if (!isInsideRoot(root, target)) {
+      warnings.push(`Skipped .aider.conf.yml read: "${rel}" (resolves outside the repository root).`);
+      continue;
+    }
+    const key = target.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (existsSync(target)) {
       const body = readFileSync(target, "utf8").trim();
       if (body !== "") {

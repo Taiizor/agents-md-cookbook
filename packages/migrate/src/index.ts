@@ -17,6 +17,7 @@ export { detectWindsurf, convertWindsurf } from "./converters/windsurf";
 export { detectCopilot, convertCopilot } from "./converters/copilot";
 export { detectCline, convertCline } from "./converters/cline";
 export { detectAider, convertAider } from "./converters/aider";
+export { detectGemini, convertGemini } from "./converters/gemini";
 
 export { parseFrontmatter } from "./frontmatter";
 export { globToDirPrefix, splitCommaGlobs } from "./glob";

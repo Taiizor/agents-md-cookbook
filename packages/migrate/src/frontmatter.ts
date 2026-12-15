@@ -1,4 +1,5 @@
 import { parse as parseYaml } from "yaml";
+import { splitCommaGlobs } from "./glob";
 
 export interface Frontmatter {
   data: Record<string, unknown>;
@@ -32,9 +33,67 @@ export function parseFrontmatter(text: string): Frontmatter {
       data = parsed as Record<string, unknown>;
     }
   } catch {
-    // Malformed YAML => treat as no usable metadata, but keep the body intact.
-    data = {};
+    // Malformed YAML. The usual culprit is an unquoted glob such as
+    // `globs: **/*.ts` (`*` starts a YAML alias), which Cursor writes by default.
+    // Recover the simple `key: value` pairs instead of dropping all metadata.
+    data = parseLooseFrontmatter(yamlSource);
   }
 
   return { data, body };
+}
+
+/** Strip one pair of matching surrounding quotes. */
+function unquote(value: string): string {
+  const v = value.trim();
+  if (v.length >= 2 && (v[0] === '"' || v[0] === "'") && v[v.length - 1] === v[0]) {
+    return v.slice(1, -1);
+  }
+  return v;
+}
+
+/** Interpret a loose scalar: booleans, a `[a, b]` flow list, or a (possibly quoted) string. */
+function looseScalar(raw: string): unknown {
+  const v = raw.trim();
+  if (v === "true") return true;
+  if (v === "false") return false;
+  if (v.startsWith("[") && v.endsWith("]")) {
+    return splitCommaGlobs(v.slice(1, -1)).map(unquote);
+  }
+  return unquote(v);
+}
+
+/**
+ * Best-effort reader for frontmatter the YAML parser rejects: top-level
+ * `key: value` lines plus `- item` block lists. Values are kept verbatim
+ * (no alias, tag or flow-mapping interpretation), so glob strings survive.
+ */
+function parseLooseFrontmatter(source: string): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  let listKey: string | null = null;
+  for (const line of source.split(/\r?\n/)) {
+    if (line.trim() === "" || line.trimStart().startsWith("#")) continue;
+    const item = /^\s*-\s+(.*)$/.exec(line);
+    if (item && listKey !== null) {
+      const list = Array.isArray(data[listKey]) ? (data[listKey] as unknown[]) : [];
+      list.push(unquote(item[1]!));
+      data[listKey] = list;
+      continue;
+    }
+    const pair = /^([A-Za-z_][\w-]*)\s*:(?:\s+(.*))?$/.exec(line);
+    if (!pair) {
+      listKey = null;
+      continue;
+    }
+    const key = pair[1]!;
+    const value = (pair[2] ?? "").trim();
+    if (value === "") {
+      // `key:` alone: null unless a block list follows.
+      data[key] = null;
+      listKey = key;
+    } else {
+      data[key] = looseScalar(value);
+      listKey = null;
+    }
+  }
+  return data;
 }

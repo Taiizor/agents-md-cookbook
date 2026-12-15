@@ -1,0 +1,100 @@
+name: Release
+
+# Publishes both CLIs to npm and moves the floating major tag (v1) that
+# `uses: Taiizor/agents-md-cookbook@v1` resolves to.
+#
+# Trigger: push a version tag, e.g. `git tag v1.1.0 && git push origin v1.1.0`.
+# Versions are lockstep: the tag must equal the version in package.json,
+# packages/linter/package.json and packages/migrate/package.json.
+#
+# npm auth: configure npm trusted publishing for both packages (npmjs.com ->
+# package -> Settings -> Trusted publisher: this repo, workflow release.yml).
+# Provenance attestations are then generated automatically. An NPM_TOKEN
+# repository secret works as a fallback when trusted publishing isn't set up.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Test, publish to npm, move the major tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # move the major tag and create the GitHub release
+      id-token: write # npm trusted publishing + provenance
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Upgrade npm (trusted publishing needs npm 11.5.1+)
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check the tag matches every package version
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          for manifest in package.json packages/linter/package.json packages/migrate/package.json; do
+            have=$(jq -r .version "$manifest")
+            if [ "$have" != "$want" ]; then
+              echo "::error file=$manifest::version $have does not match tag $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+
+      - name: Test
+        run: |
+          (cd packages/linter && bun test)
+          (cd packages/migrate && bun run build && bun test)
+
+      - name: Publish to npm (skips versions that are already published)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for pkg in linter migrate; do
+            cd "$GITHUB_WORKSPACE/packages/$pkg"
+            name=$(jq -r .name package.json)
+            version=$(jq -r .version package.json)
+            if npm view "$name@$version" version > /dev/null 2>&1; then
+              echo "$name@$version is already on npm; skipping."
+              continue
+            fi
+            # prepublishOnly builds dist/ with bun before packing.
+            npm publish --provenance --access public
+          done
+
+      - name: Move the major tag (e.g. v1) to this release
+        run: |
+          major="${GITHUB_REF_NAME%%.*}"
+          git tag -f "$major" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$major"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; skipping."
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          fi

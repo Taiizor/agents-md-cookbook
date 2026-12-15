@@ -36,11 +36,35 @@ export function globToDirPrefix(glob: string): string | null {
 
 /**
  * Split a bare comma-separated glob string (Cursor `globs`, Copilot `applyTo`)
- * into trimmed, non-empty patterns.
+ * into trimmed, non-empty patterns. Commas inside a brace group are part of the
+ * pattern, so `**\/*.{ts,tsx}` stays a single glob.
  */
 export function splitCommaGlobs(value: string): string[] {
-  return value
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const ch of value) {
+    if (ch === "{") depth++;
+    else if (ch === "}" && depth > 0) depth--;
+    if (ch === "," && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  parts.push(current);
+  return parts.map((s) => s.trim()).filter((s) => s.length > 0);
+}
+
+/** Normalize a glob field that may be a comma-separated string or a YAML list. */
+export function normalizeGlobs(value: unknown): string[] {
+  if (typeof value === "string") return splitCommaGlobs(value);
+  if (Array.isArray(value)) {
+    return value
+      .filter((v): v is string => typeof v === "string")
+      .map((v) => v.trim())
+      .filter((v) => v.length > 0);
+  }
+  return [];
 }

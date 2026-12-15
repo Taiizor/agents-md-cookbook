@@ -8,13 +8,16 @@ expect, and what each section is for. Pick the sections you need; skip the rest.
 > The filename must be exactly `AGENTS.md` (uppercase `AGENTS`, lowercase
 > `.md`), placed at the repo root. Monorepos add nested `AGENTS.md` files; the
 > nearest file in the tree wins and a user's chat prompt overrides everything.
+> Claude Code reads `AGENTS.md` only while no `CLAUDE.md` or `CLAUDE.local.md`
+> is on the path; see [COMPATIBILITY.md](../COMPATIBILITY.md).
 
 ## A note on frontmatter
 
-AGENTS.md 1.0 has **no YAML frontmatter**. A *draft* v1.1 proposal (issue #135,
-**not merged**) would add optional `description` (string, <200 chars) and
-`tags` (string array), with unknown keys ignored for forward-compatibility.
-Until it lands, write plain Markdown and do not rely on frontmatter.
+`AGENTS.md` has **no YAML frontmatter**; the official FAQ calls it "just
+standard Markdown." A v1.1 proposal (agents.md issue #135) suggested optional
+`description` and `tags` fields, but its author closed it on 2026-08-24
+without a merged spec change. Write plain Markdown and do not rely on
+frontmatter.
 
 ## Conventional sections
 

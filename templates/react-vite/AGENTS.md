@@ -1,11 +1,14 @@
 # AGENTS.md
 
-React SPA built with Vite. Replace the bracketed bits with your details.
+React SPA built with Vite. Example names and paths below (e.g. `ItemList`,
+`src/api/`) are placeholders; replace them with your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- React 18 + TypeScript strict, bundled by Vite 5. Runtime: Node 20.x.
-- Package manager: **pnpm 9.x**. Tests: Vitest + Testing Library.
+- React 19.3 + TypeScript strict, bundled by Vite 8. Runtime: Node.js 26 LTS.
+- Package manager: **pnpm 12**. Tests: Vitest + Testing Library.
 - Lint/format: ESLint + Prettier.
 
 ## Project Structure
@@ -79,5 +82,7 @@ export function ItemList({ items }: Props) {
 - Never commit secrets, including `.env`.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Component & state conventions: `docs/architecture.md`.

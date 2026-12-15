@@ -27,10 +27,19 @@ repo/
 Tool-specific nuances (see [COMPATIBILITY.md](../COMPATIBILITY.md)):
 
 - **OpenAI Codex** concatenates root-down with closer files overriding, allows
-  at most one file per directory, and supports `AGENTS.override.md`.
-- **Cursor** combines a file with its parents, more specific winning.
-- **Windsurf/Cascade** treats a root file as always-on and subdir files as
-  glob-scoped.
+  at most one file per directory, supports `AGENTS.override.md`, and stops
+  adding files at 32 KiB combined (`project_doc_max_bytes`).
+- **Claude Code** (native since v2.1.277) skips `AGENTS.md` whenever a
+  `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` sits in the working
+  directory or above; a subdirectory's `AGENTS.md` loads when Claude reads a
+  file there and that directory has no `CLAUDE.md` file of its own.
+- **Grok Build (formerly Cursor)** combines a file with its parents, more
+  specific winning.
+- **Devin Desktop (formerly Windsurf)** reads `AGENTS.md` as always-on rules at
+  the workspace root and in each directory between the root and the one the
+  agent works in.
+- **Antigravity** reads the start folder and its parents only; subfolders below
+  the workspace folder are not loaded.
 - **Zed** uses **first-match** priority, not merge — a stray vendor rules file
   in a subdir can shadow that subdir's `AGENTS.md`.
 
@@ -80,4 +89,6 @@ Do **not** add a nested file when:
 - [ ] No nested file duplicates the root.
 - [ ] No stray `.cursorrules`/`.windsurfrules` left in a subdir that could
       shadow `AGENTS.md` under first-match tools like Zed.
+- [ ] No `CLAUDE.md`/`CLAUDE.local.md` on the path unless it imports
+      `@AGENTS.md` (otherwise Claude Code skips `AGENTS.md`).
 - [ ] Every nested file is still ~60-150 lines or less.

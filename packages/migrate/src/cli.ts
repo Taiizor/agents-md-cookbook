@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { detect, convert } from "./orchestrator";
 import { SourceFormat, type ConvertOptions } from "./types";
 
@@ -12,9 +13,39 @@ interface CliFlags {
   dropManual: boolean;
   format: "text" | "json";
   only: SourceFormat[];
+  help: boolean;
+  version: boolean;
+  /** First argument that is not a known option (reported as a usage error). */
+  unknown: string | null;
 }
 
 const KNOWN_FORMATS = new Set<string>(Object.values(SourceFormat));
+
+const USAGE = `agents-md-migrate — convert legacy AI-assistant rule files into AGENTS.md
+
+Usage:
+  agents-md-migrate [options]
+
+Options:
+  --root <dir>          Directory to scan and write into (default: .).
+  --out <file>          Root output filename (default: AGENTS.md).
+  --dry-run             Print the result; write nothing.
+  --nested              Emit nested AGENTS.md for clean directory-prefix globs (default).
+  --no-nested           Keep everything in the root file.
+  --drop-manual         Drop manual/on-demand rules instead of an "Optional" section.
+  --format <text|json>  Output format for the summary/result (default: text).
+  --only <a,b>          Restrict to formats: ${[...KNOWN_FORMATS].join(",")}.
+  -h, --help            Show this help.
+  -v, --version         Show the version.
+
+Existing AGENTS.md files (root and nested) are merged into, never overwritten.
+`;
+
+/** Read the package version; package.json sits one level above both src/ and dist/. */
+function readVersion(): string {
+  const pkgPath = join(dirname(fileURLToPath(import.meta.url)), "..", "package.json");
+  return (JSON.parse(readFileSync(pkgPath, "utf8")) as { version: string }).version;
+}
 
 function parseArgs(argv: string[]): CliFlags {
   const flags: CliFlags = {
@@ -25,6 +56,9 @@ function parseArgs(argv: string[]): CliFlags {
     dropManual: false,
     format: "text",
     only: [],
+    help: false,
+    version: false,
+    unknown: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -58,8 +92,17 @@ function parseArgs(argv: string[]): CliFlags {
           .filter((s) => KNOWN_FORMATS.has(s)) as SourceFormat[];
         break;
       }
+      case "--help":
+      case "-h":
+        flags.help = true;
+        break;
+      case "--version":
+      case "-v":
+        flags.version = true;
+        break;
       default:
-        // Ignore unknown flags for forward-compat.
+        // Unknown flags (or stray positionals) must not silently run a conversion.
+        if (flags.unknown === null) flags.unknown = arg ?? "";
         break;
     }
   }
@@ -69,6 +112,20 @@ function parseArgs(argv: string[]): CliFlags {
 /** Run the migrate CLI. Returns a process exit code. */
 export async function run(argv: string[]): Promise<number> {
   const flags = parseArgs(argv);
+
+  if (flags.help) {
+    console.log(USAGE);
+    return 0;
+  }
+  if (flags.version) {
+    console.log(readVersion());
+    return 0;
+  }
+  if (flags.unknown !== null) {
+    console.error(`Unknown option: ${flags.unknown}\n`);
+    console.error(USAGE);
+    return 2;
+  }
 
   const detected = detect(flags.root);
   if (detected.length === 0) {
@@ -105,7 +162,7 @@ export async function run(argv: string[]): Promise<number> {
   // Summary.
   const formatList = detected.map((d) => `${d.format} (${d.files.length})`).join(", ");
   console.log(`\nConverted formats: ${formatList}`);
-  console.log(`Wrote: ${flags.out}${flags.dryRun ? " (dry run)" : ""}`);
+  console.log(flags.dryRun ? `Would write: ${flags.out} (dry run)` : `Wrote: ${flags.out}`);
   if (result.nestedFiles.length > 0) {
     console.log(`Nested files: ${result.nestedFiles.map((f) => f.path).join(", ")}`);
   }
@@ -130,7 +187,28 @@ function writeOutputs(
   }
 }
 
-// Self-invoke when run as a binary (not when imported by tests).
-if (import.meta.main) {
-  run(process.argv.slice(2)).then((code) => process.exit(code));
+// Direct-execution entry (node dist/cli.js ..., npx, node_modules/.bin).
+// `import.meta.main` is Bun-only: the bundler rewrites it for Node into a
+// require.main comparison that only holds by accident. Package managers also
+// expose the bin as a symlink, so import.meta.url is the real path while
+// process.argv[1] is the link; compare the resolved real paths of both.
+export function isMainModule(
+  entry: string | undefined = process.argv[1],
+  moduleUrl: string = import.meta.url,
+): boolean {
+  if (!entry) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
+  run(process.argv.slice(2))
+    .then((code) => process.exit(code))
+    .catch((err) => {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exit(1);
+    });
 }

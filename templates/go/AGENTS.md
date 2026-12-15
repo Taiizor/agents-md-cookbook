@@ -1,10 +1,13 @@
 # AGENTS.md
 
-Go module. Replace the bracketed bits with your project's details.
+Go module. Example names and paths below (e.g. `cmd/app`, `TestThing`,
+`./pkg/x`) are placeholders; replace them with your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Go 1.22 (modules; module path in `go.mod`).
+- Go 1.27 (modules; module path in `go.mod`).
 - Lint: golangci-lint. Format: gofmt + goimports. Tests: standard `go test`.
 
 ## Project Structure
@@ -83,5 +86,7 @@ func LoadConfig(path string) (*Config, error) {
 - Never: suppress vet/lint findings with a bare `//nolint` (no reason).
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Package layout & design: `docs/architecture.md`.

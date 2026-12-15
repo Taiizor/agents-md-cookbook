@@ -27,9 +27,10 @@ every agent.
   Copilot, Grok Build (formerly Cursor), Devin Desktop (formerly Windsurf),
   Antigravity, Cline, Zed, Jules, Amp, and more. See the full
   [compatibility matrix](./COMPATIBILITY.md).
-- **Tested, not vibes.** Templates follow evidence from GitHub's 2,500-repo
-  study, ETH Zurich's AGENTbench, and Augment's golden-PR eval — and CI lints
-  every template with our own [`agents-md-lint`](#tooling).
+- **Tested, not vibes.** Templates follow evidence from GitHub's review of
+  2,500+ agent files, ETH Zurich's context-file study, Augment's AuggieBench
+  eval, and Vercel's Next.js evals — and CI lints every template with our own
+  [`agents-md-lint`](#tooling).
 - **Short by design.** 60-150 lines, commands first, real code snippets,
   explicit boundaries. No platitudes, no architecture essays, no token bloat.
 - **Migrate in one command.** Turn an existing `CLAUDE.md`, `.cursorrules`, or
@@ -111,7 +112,6 @@ Each template is a complete, copy-pasteable `AGENTS.md` for one stack.
 | .NET / C# | [`templates/dotnet-csharp/AGENTS.md`](./templates/dotnet-csharp/AGENTS.md) |
 | Next.js | [`templates/nextjs/AGENTS.md`](./templates/nextjs/AGENTS.md) |
 | React + Vite | [`templates/react-vite/AGENTS.md`](./templates/react-vite/AGENTS.md) |
-| Tuurio OIDC + React + Vite | [`templates/tuurio-oidc-react-vite/AGENTS.md`](./templates/tuurio-oidc-react-vite/AGENTS.md) |
 | Django | [`templates/django/AGENTS.md`](./templates/django/AGENTS.md) |
 | FastAPI | [`templates/fastapi/AGENTS.md`](./templates/fastapi/AGENTS.md) |
 | Ruby on Rails | [`templates/rails/AGENTS.md`](./templates/rails/AGENTS.md) |
@@ -120,22 +120,46 @@ Each template is a complete, copy-pasteable `AGENTS.md` for one stack.
 | React Native / Expo | [`templates/react-native/AGENTS.md`](./templates/react-native/AGENTS.md) |
 | Minimal starter | [`templates/minimal/AGENTS.md`](./templates/minimal/AGENTS.md) |
 
+Each stack template carries a *Last verified* date for its versions and
+commands.
+
+## Integrations (vendor-maintained)
+
+Integration guides contributed and maintained by the vendor of the product
+they cover. They pass the same lint gate as the stack templates, but the
+cookbook does not vouch for the vendor's product or CLI.
+
+| Integration | Path |
+| --- | --- |
+| Tuurio OIDC + React + Vite | [`templates/tuurio-oidc-react-vite/AGENTS.md`](./templates/tuurio-oidc-react-vite/AGENTS.md) |
+
 ## Why AGENTS.md
 
 Coding agents **auto-execute** the commands you list, so a single file that is
 accurate, short, and command-first beats scattered per-tool config. The
 research is blunt about what works:
 
-- **Lead with commands and flags.** GitHub's review of 2,500+ repos found the
-  best files put build/test commands early with exact flags, prefer code
-  examples over prose, and pair every boundary with a "do."
-- **Keep it short and non-inferable.** ETH Zurich's AGENTbench found
-  auto-generated `/init` files *reduce* task success ~3% and raise cost
-  ~20-23%; agents follow files faithfully, so every wrong line is executed.
-  Limit content to what an agent cannot infer (custom tooling, unusual builds).
-- **Aim for 100-150 lines.** Augment's golden-PR eval found a 100-150 line
-  sweet spot, numbered workflows (+25% correctness), decision tables, and
-  3-10 line real-code examples (+20% reuse); gains reverse beyond ~300 lines.
+- **Lead with commands and flags.** GitHub's review of 2,500+ Copilot custom
+  agent files (`.github/agents/*.md`) found the best ones put executable
+  commands early, show a real code snippet instead of prose, and set
+  three-tier boundaries (always / ask first / never). We apply the same
+  patterns to `AGENTS.md`.
+- **Keep it short and non-inferable.** ETH Zurich's study (arXiv:2602.11988)
+  found LLM-generated context files raise inference cost ~20-23% without
+  improving task success: v1 (Feb 2026) reported a ~3% drop, and the v3
+  revision (2026-09-29) finds neither generated nor human-written files moves
+  success by a statistically significant amount. Agents follow files
+  faithfully, so every wrong line is executed. Limit content to what an agent
+  cannot infer (custom tooling, unusual builds).
+- **Aim for 100-150 lines.** Augment's AuggieBench eval (2026-04-22) found
+  100-150-line files with a few linked docs worked best and saw gains reverse
+  once files grew longer; its single-example results credit numbered
+  workflows (+25% correctness), decision tables, and 3-10 line real-code
+  examples (+20% reuse). philschmid reports a general consensus of <300 lines
+  as the outer bound.
+- **Keep always-needed knowledge in the file.** Vercel's Next.js evals
+  (2026-01-27) scored 100% with a compressed docs index in `AGENTS.md`, vs.
+  79% for skills with explicit instructions and 53% with no docs.
 
 Read the full handbook: [anatomy](./docs/anatomy.md) ·
 [best practices](./docs/best-practices.md) ·
@@ -151,7 +175,7 @@ Published to npm so you can run them with `bunx` or `npx` (no install needed):
 - **`agents-md-migrate`** — converts existing `CLAUDE.md` / `.cursorrules` /
   `GEMINI.md` into a clean `AGENTS.md`.
 
-> These CLIs live under `packages/` and are released by separate plans; this
+> Both CLIs live under `packages/` in this repo and are published to npm; this
 > repo dogfoods `agents-md-lint` on its own templates in CI.
 
 ## Contributing
@@ -166,11 +190,18 @@ content-linted automatically.
 
 - The `AGENTS.md` standard: <https://agents.md/>
 - GitHub Blog — *How to write a great agents.md: Lessons from over 2,500
-  repositories* (Matt Nigh, 2025-11-25).
-- ETH Zurich — *Evaluating AGENTS.md* (arXiv:2602.11988, Feb 2026), benchmark
-  AGENTbench.
-- Augment Code — AuggieBench golden-PR evaluation.
-- philschmid — practical AGENTS.md length/structure guidance.
+  repositories* (Matt Nigh, published 2025-11-19, updated 2025-11-25). It
+  analyzes Copilot custom agent files (`.github/agents/*.md`), not repo-root
+  `AGENTS.md`.
+- ETH Zurich and LogicStar.ai — *Evaluating AGENTS.md: Are Repository-Level
+  Context Files Helpful for Coding Agents?* (arXiv:2602.11988; v1 2026-02-12
+  named the benchmark AGENTbench, v3 2026-09-29 renamed it CTXbench).
+- Augment Code — *A good AGENTS.md is a model upgrade. A bad one is worse than
+  no docs at all.* (2026-04-22; internal AuggieBench eval).
+- Vercel — *AGENTS.md outperforms skills in our agent evals* (Jude Gao,
+  2026-01-27).
+- philschmid — *Writing a Good AGENTS.md* (2026-02-24): length and structure
+  guidance.
 
 ## License
 

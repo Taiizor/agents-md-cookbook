@@ -35,6 +35,46 @@ describe("applyFixes", () => {
     expect(out.changed).toBe(false);
   });
 
+  test("preserves CRLF line endings when fixing", () => {
+    const out = applyFixes("# Title   \r\n\r\nbun install\r\n\r\nText\t\r\n");
+    expect(out.content).toBe(
+      "# Title\r\n\r\n```bash\r\nbun install\r\n```\r\n\r\nText\r\n",
+    );
+    expect(out.content.replace(/\r\n/g, "")).not.toContain("\n");
+  });
+
+  test("normalizes the final newline of a CRLF file to CRLF", () => {
+    expect(applyFixes("# Title\r\n\r\nText").content).toBe("# Title\r\n\r\nText\r\n");
+    expect(applyFixes("# Title\r\n\r\n\r\n").content).toBe("# Title\r\n");
+  });
+
+  test("leaves a clean CRLF file unchanged", () => {
+    const input = "# Title\r\n\r\n```bash\r\nbun install\r\n```\r\n";
+    const out = applyFixes(input);
+    expect(out.content).toBe(input);
+    expect(out.changed).toBe(false);
+  });
+
+  test("does not wrap commands inside a fence that contains another fence char", () => {
+    const input = [
+      "```text",
+      "~~~",
+      "```",
+      "",
+      "```bash",
+      "npm ci",
+      "",
+      "npm test",
+      "",
+      "npm run build",
+      "```",
+      "",
+    ].join("\n");
+    const out = applyFixes(input);
+    expect(out.content).toBe(input);
+    expect(out.changed).toBe(false);
+  });
+
   test("reports changed=false when nothing to fix", () => {
     const input = "# Title\n\nClean.\n";
     const out = applyFixes(input);

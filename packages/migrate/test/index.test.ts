@@ -11,6 +11,7 @@ import {
   convertCopilot,
   convertCline,
   convertAider,
+  convertGemini,
   SourceFormat,
 } from "../src/index";
 
@@ -32,6 +33,7 @@ describe("public API", () => {
     expect(typeof convertCopilot).toBe("function");
     expect(typeof convertCline).toBe("function");
     expect(typeof convertAider).toBe("function");
+    expect(typeof convertGemini).toBe("function");
     expect(SourceFormat.Cursor).toBe("cursor");
   });
 

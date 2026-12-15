@@ -1,12 +1,15 @@
 # AGENTS.md
 
-Java + Spring Boot service. Replace the bracketed bits with your details.
+Java + Spring Boot service. Example names below (e.g. `OrderService`,
+`OrderServiceTest`) are placeholders; replace them with your project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Java 21 (LTS), Spring Boot 3.3.
+- Java 25 (LTS), Spring Boot 4.2.
 - Build: **Maven** via the wrapper `./mvnw` (use the wrapper, not a global mvn).
-- Tests: JUnit 5 + Spring Boot Test. Format: Spotless (google-java-format).
+- Tests: JUnit Jupiter + Spring Boot Test. Format: Spotless (google-java-format).
 
 ## Project Structure
 
@@ -18,9 +21,12 @@ Java + Spring Boot service. Replace the bracketed bits with your details.
 ## Setup
 
 ```bash
-./mvnw -version          # confirm the wrapper + JDK 21
+./mvnw -version          # confirm the wrapper + JDK 25
 cp .env.example .env     # local config; never commit .env
 ```
+
+Spring Boot does not read `.env` by itself; `application.yml` imports it with
+`spring.config.import: "optional:file:.env[.properties]"`.
 
 ## Commands
 
@@ -86,5 +92,7 @@ public class OrderService {
 - Never: disable a failing test with `@Disabled` to make the build green.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Module/layer boundaries: `docs/architecture.md`.

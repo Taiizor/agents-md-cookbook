@@ -1,6 +1,6 @@
 {
   "name": "agents-md-lint",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "The tested, tool-agnostic AGENTS.md linter — validates, scores, and autofixes AGENTS.md files.",
   "license": "MIT",
   "type": "module",
@@ -19,7 +19,7 @@
   },
   "files": ["dist", "README.md"],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "build": "bun build ./src/cli.ts ./src/index.ts --outdir ./dist --target node --format esm --splitting && bunx tsc --emitDeclarationOnly --outDir dist",
@@ -38,7 +38,7 @@
   "devDependencies": {
     "@types/mdast": "^4.0.4",
     "@types/node": "^26.6.12",
-    "bun-types": "latest",
+    "bun-types": "^1.4.5",
     "typescript": "^7.0.2"
   },
   "repository": {

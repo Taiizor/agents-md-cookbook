@@ -33,6 +33,11 @@ describe("splitCommaGlobs", () => {
     expect(splitCommaGlobs("src/**, *.ts ,docs/**")).toEqual(["src/**", "*.ts", "docs/**"]);
   });
 
+  test("does not split on commas inside brace groups", () => {
+    expect(splitCommaGlobs("**/*.{ts,tsx}")).toEqual(["**/*.{ts,tsx}"]);
+    expect(splitCommaGlobs("src/{a,b}/**, **/*.{js, jsx}")).toEqual(["src/{a,b}/**", "**/*.{js, jsx}"]);
+  });
+
   test("returns an empty array for empty/whitespace input", () => {
     expect(splitCommaGlobs("")).toEqual([]);
     expect(splitCommaGlobs("   ")).toEqual([]);

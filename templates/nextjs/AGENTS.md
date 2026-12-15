@@ -1,12 +1,16 @@
 # AGENTS.md
 
-Next.js app (App Router). Replace the bracketed bits with your details.
+Next.js app (App Router). Example names and paths below (e.g.
+`app/orders/page.tsx`, `db.order`) are placeholders; replace them with your
+project's own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Stack
 
-- Next.js 14 (App Router), React 18, TypeScript strict.
-- Package manager: **pnpm 9**. Tests: Vitest (unit) + Playwright (e2e).
-- Lint/format: ESLint (next config) + Prettier.
+- Next.js 16.5 (App Router), React 19.3, TypeScript strict, Node.js 26 LTS.
+- Package manager: **pnpm 12**. Tests: Vitest (unit) + Playwright (e2e).
+- Lint/format: ESLint CLI with `eslint-config-next` (flat config) + Prettier.
 
 ## Project Structure
 
@@ -14,7 +18,8 @@ Next.js app (App Router). Replace the bracketed bits with your details.
 - `components/` — shared React components; co-locate route-specific ones under `app/`.
 - `lib/` — server utilities, data access, and `NEXT_PUBLIC_*`-aware config.
 - `e2e/` — Playwright specs; unit tests live as `*.test.tsx` beside source.
-- `next.config.js`, `package.json` — build config and scripts.
+- `proxy.ts` — request proxy (Next.js 16 renamed `middleware.ts` to `proxy.ts`).
+- `next.config.ts`, `eslint.config.mjs`, `package.json` — build/lint config and scripts.
 
 ## Setup
 
@@ -31,7 +36,7 @@ pnpm build             # next build (also type-checks)
 pnpm start             # serve the production build
 pnpm test              # vitest run
 pnpm test:e2e          # playwright test
-pnpm lint              # next lint
+pnpm lint              # eslint . (Next.js 16 removed `next lint`)
 pnpm typecheck         # tsc --noEmit
 ```
 
@@ -60,6 +65,17 @@ export default async function OrdersPage() {
   run `pnpm test:e2e` for routing/flow changes.
 - Add a failing test first, then make it pass (TDD).
 
+## Next.js agent docs block
+
+- `create-next-app` (16.2+) ships its own `AGENTS.md`, and `next dev` (16.5+)
+  keeps a managed block between `nextjs-agent-rules` comment markers that
+  points agents at version-matched docs in `node_modules/next/dist/docs/`.
+- Merge this template around that block: keep the markers and their content,
+  and put project rules outside them (Next.js rewrites only between markers).
+- Commit the block with your work; set `agentRules: false` in
+  `next.config.ts` only if you maintain the docs pointer yourself.
+- On Next.js 16.1 or older, run `pnpm dlx @next/codemod@latest agents-md`.
+
 ## Git & PRs
 
 1. Branch from `main`: `git switch -c feat/<short-name>`.
@@ -73,12 +89,14 @@ export default async function OrdersPage() {
   config in `NEXT_PUBLIC_*` vars.
 - Always: read `.env.example` and add new keys there with a placeholder value.
 - Always: fix the underlying issue when ESLint or `tsc` complains.
-- Ask first: before changing `next.config.js`, middleware, auth, or DB schema.
+- Ask first: before changing `next.config.ts`, `proxy.ts`, auth, or DB schema.
 - Ask first: before adding a new dependency or bumping a major version.
 - Never: reference a server-only secret inside a `"use client"` component.
 - Never: disable ESLint rules inline just to ship.
 - Never: commit secrets (`.env.local` and real keys stay out of git).
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - Routing & data conventions: `docs/architecture.md`.

@@ -18,6 +18,7 @@ import {
   referencedScriptsRule,
   staleMarkersRule,
 } from "./freshness.ts";
+import { claudeShadowRule, zedShadowRule, codexChainRule } from "./load.ts";
 
 /** Every rule the linter ships. */
 export const allRules: Rule[] = [
@@ -38,6 +39,9 @@ export const allRules: Rule[] = [
   referencedPathsRule,
   referencedScriptsRule,
   staleMarkersRule,
+  claudeShadowRule,
+  zedShadowRule,
+  codexChainRule,
 ];
 
 /** Rules requiring repo context (freshness). */

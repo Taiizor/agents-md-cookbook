@@ -1,6 +1,10 @@
 # AGENTS.md
 
-Django web application. Replace the bracketed bits with your details.
+Django web application. Example names and paths below (e.g. `Order`,
+`path/to/test_views.py`) are placeholders; replace them with your project's
+own.
+
+Last verified: 2026-12-15 (stack versions and commands).
 
 ## Project Structure
 
@@ -11,7 +15,7 @@ Django web application. Replace the bracketed bits with your details.
 
 ## Stack
 
-- Python 3.12, Django 5.0.
+- Python 3.14, Django 5.2 LTS.
 - Dependency/runner: **uv**. Lint/format: Ruff. Tests: pytest + pytest-django.
 
 ## Setup
@@ -75,5 +79,7 @@ def order_detail(request, pk):
 - Never: edit an applied migration in place, or expose `/admin` without auth.
 
 ## More
+
+Optional examples — link only docs that exist in your repo:
 
 - App structure & domain layout: `docs/architecture.md`.

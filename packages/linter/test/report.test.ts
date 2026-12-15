@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { formatText, formatJson } from "../src/report.ts";
+import { formatText, formatJson, formatLoadText } from "../src/report.ts";
 import type { LintResult } from "../src/types.ts";
 
 const RESULTS: LintResult[] = [
@@ -46,6 +46,52 @@ describe("formatText", () => {
       },
     ]);
     expect(out).toContain("4:2");
+  });
+
+  test("keeps messages aligned when a rule id is longer than 15 chars", () => {
+    const out = formatText([
+      {
+        file: "AGENTS.md",
+        score: 90,
+        grade: "A",
+        findings: [
+          { ruleId: "XP-007", severity: "error", message: "first", line: 1 },
+          { ruleId: "AMC-CLAUDE-SHADOW", severity: "warn", message: "second", line: 1 },
+        ],
+      },
+    ]);
+    const lines = out.split("\n");
+    const first = lines.find((l) => l.includes("first"))!;
+    const second = lines.find((l) => l.includes("second"))!;
+    expect(first.indexOf("first")).toBe(second.indexOf("second"));
+  });
+});
+
+describe("formatLoadText", () => {
+  test("prints a header, aligned tool rows and fix lines", () => {
+    const out = formatLoadText("./AGENTS.md", {
+      rel: "AGENTS.md",
+      tools: [
+        { tool: "Claude Code", status: "SHADOWED", detail: "shadowed", fix: "add the import" },
+        { tool: "OpenAI Codex", status: "LOADED", detail: "chain of 1 file" },
+      ],
+    });
+    const lines = out.split("\n").filter((l) => l !== "");
+    expect(lines[0]).toBe(
+      "Load check for AGENTS.md (tool behavior verified 2026-12-15, see COMPATIBILITY.md)",
+    );
+    expect(lines[1]).toBe("  Claude Code   SHADOWED    shadowed");
+    expect(lines[2]).toBe("                            fix: add the import");
+    expect(lines[3]).toBe("  OpenAI Codex  LOADED      chain of 1 file");
+  });
+
+  test("explains a skipped file", () => {
+    const out = formatLoadText("notes/NOTES.md", {
+      rel: "notes/NOTES.md",
+      tools: [],
+      skipped: "tools look for a file named exactly AGENTS.md",
+    });
+    expect(out).toContain("skipped: tools look for a file named exactly AGENTS.md");
   });
 });
 

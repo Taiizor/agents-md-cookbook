@@ -7,12 +7,13 @@ import {
   realpathSync,
   type Dirent,
 } from "node:fs";
-import { sep } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lint } from "./index.ts";
 import { applyFixes } from "./fix.ts";
 import { runAgnix } from "./engine-agnix.ts";
-import { formatText, formatJson, summarize } from "./report.ts";
+import { formatText, formatJson, formatLoadText, summarize } from "./report.ts";
+import { explainLoad, type LoadReport } from "./load-model.ts";
 import type { LintResult } from "./types.ts";
 
 interface ParsedArgs {
@@ -25,6 +26,9 @@ interface ParsedArgs {
   root: string | null;
   help: boolean;
   engine: "builtin" | "agnix";
+  explainLoad: boolean;
+  /** Invalid-argument message; run() prints it and exits 2. */
+  error: string | null;
 }
 
 const HELP = `agents-md-lint — lint your AGENTS.md
@@ -35,15 +39,19 @@ Usage:
 Options:
   --fix                 Apply safe high-confidence autofixes in place.
   --format <text|json>  Output format (default: text).
-  --max-warnings <n>    Fail if warnings exceed n.
+  --max-warnings <n>    Fail if warnings exceed n (a non-negative integer).
   --strict              Treat warnings as errors for the exit code.
   --quiet               Hide info-level findings.
-  --root <path>         Repo root; enables freshness rules (path/script checks).
+  --root <path>         Repo root; enables repo-context rules (paths, scripts,
+                        Claude Code / Zed / Codex load checks).
   --engine <builtin|agnix>  Also merge findings from the agnix binary if installed.
+  --explain-load        Report which tools load each file (repo: --root or the
+                        current directory). Does not affect the exit code.
   --help                Show this help.
 
 Default file: ./AGENTS.md
-Exit codes: 0 = clean, 1 = errors / over --max-warnings / warnings under --strict.
+Exit codes: 0 = clean, 1 = errors / over --max-warnings / warnings under --strict /
+            a named file not found, 2 = invalid arguments.
 `;
 
 export function parseArgs(argv: string[]): ParsedArgs {
@@ -57,6 +65,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
     root: null,
     help: false,
     engine: "builtin",
+    explainLoad: false,
+    error: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -70,6 +80,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
       case "--quiet":
         parsed.quiet = true;
         break;
+      case "--explain-load":
+        parsed.explainLoad = true;
+        break;
       case "--help":
       case "-h":
         parsed.help = true;
@@ -77,9 +90,15 @@ export function parseArgs(argv: string[]): ParsedArgs {
       case "--format":
         parsed.format = argv[++i] === "json" ? "json" : "text";
         break;
-      case "--max-warnings":
-        parsed.maxWarnings = Number(argv[++i]);
+      case "--max-warnings": {
+        const value = argv[++i];
+        if (value === undefined || !/^\d+$/.test(value)) {
+          parsed.error = `--max-warnings requires a non-negative integer (got ${value === undefined ? "no value" : JSON.stringify(value)}).`;
+        } else {
+          parsed.maxWarnings = Number(value);
+        }
         break;
+      }
       case "--root":
         parsed.root = argv[++i] ?? null;
         break;
@@ -95,6 +114,50 @@ export function parseArgs(argv: string[]): ParsedArgs {
   return parsed;
 }
 
+/** Split `s` on commas that are not nested inside braces. */
+function splitTopLevelCommas(s: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (c === "{") depth++;
+    else if (c === "}" && depth > 0) depth--;
+    else if (c === "," && depth === 0) {
+      parts.push(s.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(s.slice(start));
+  return parts;
+}
+
+/**
+ * Expand brace alternatives, e.g. "{AGENTS.md,pkg/a/AGENTS.md}" into one
+ * pattern per alternative (nested braces allowed). Braces without a comma
+ * are left as literal text.
+ */
+function expandBraces(pattern: string): string[] {
+  let depth = 0;
+  let open = -1;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i]!;
+    if (c === "{") {
+      if (depth === 0) open = i;
+      depth++;
+    } else if (c === "}" && depth > 0) {
+      depth--;
+      if (depth !== 0) continue;
+      const alternatives = splitTopLevelCommas(pattern.slice(open + 1, i));
+      if (alternatives.length < 2) continue;
+      const head = pattern.slice(0, open);
+      const tail = pattern.slice(i + 1);
+      return alternatives.flatMap((alt) => expandBraces(head + alt + tail));
+    }
+  }
+  return [pattern];
+}
+
 /** Translate a glob pattern into a RegExp (supports *, ?, **, character classes). */
 function globToRegExp(pattern: string): RegExp {
   let re = "";
@@ -102,10 +165,15 @@ function globToRegExp(pattern: string): RegExp {
     const c = pattern[i]!;
     if (c === "*") {
       if (pattern[i + 1] === "*") {
-        // ** matches across path separators
-        re += ".*";
         i++;
-        if (pattern[i + 1] === "/") i++;
+        if (pattern[i + 1] === "/") {
+          // **/ matches zero or more whole directories
+          re += "(?:.*/)?";
+          i++;
+        } else {
+          // ** matches across path separators
+          re += ".*";
+        }
       } else {
         re += "[^/]*";
       }
@@ -134,8 +202,11 @@ function globToRegExp(pattern: string): RegExp {
   return new RegExp("^" + re + "$");
 }
 
-/** Recursively collect files under `dir`, returning POSIX-style relative paths. */
-function walk(dir: string, base: string, acc: string[]): void {
+/**
+ * Recursively collect files under `dir`, returning POSIX-style relative
+ * paths. `depth` limits how many directory levels below `dir` are read.
+ */
+function walk(dir: string, base: string, acc: string[], depth = Infinity): void {
   let entries: Dirent[];
   try {
     entries = readdirSync(dir, { withFileTypes: true });
@@ -144,45 +215,70 @@ function walk(dir: string, base: string, acc: string[]): void {
   }
   for (const entry of entries) {
     if (entry.name === "node_modules" || entry.name === ".git") continue;
-    const abs = dir === "." ? entry.name : `${dir}${sep}${entry.name}`;
+    const abs = join(dir, entry.name);
     const rel = base === "" ? entry.name : `${base}/${entry.name}`;
     if (entry.isDirectory()) {
-      walk(abs, rel, acc);
+      if (depth > 1) walk(abs, rel, acc, depth - 1);
     } else if (entry.isFile()) {
       acc.push(rel);
     }
   }
 }
 
-function expandGlobs(patterns: string[]): string[] {
+const GLOB_CHARS = /[*?[\]]/;
+
+/**
+ * Match one (brace-free) glob. The walk starts at the pattern's static
+ * leading directory, so relative ("pkg/*.md"), parent-relative ("../x/*.md")
+ * and absolute ("/repo/docs/*.md", "C:/repo/*.md") patterns all work.
+ */
+function matchGlob(pattern: string): string[] {
+  const segments = pattern.split(sep).join("/").replace(/^\.\//, "").split("/");
+  const firstGlob = segments.findIndex((s) => GLOB_CHARS.test(s));
+  let base = segments.slice(0, firstGlob).join("/");
+  if (firstGlob > 0 && base === "") base = "/"; // filesystem root
+  else if (/^[A-Za-z]:$/.test(base)) base += "/"; // Windows drive root
+  const rest = segments.slice(firstGlob);
+  const files: string[] = [];
+  walk(base === "" ? "." : base, "", files, rest.some((s) => s.includes("**")) ? Infinity : rest.length);
+  const matcher = globToRegExp(rest.join("/"));
+  const prefix = base === "" || base.endsWith("/") ? base : `${base}/`;
+  return files.filter((f) => matcher.test(f)).map((f) => prefix + f);
+}
+
+/**
+ * Resolve CLI file arguments. Plain paths must exist (reported in
+ * `missing` otherwise); globs and brace patterns match zero or more files.
+ */
+function expandGlobs(patterns: string[]): { files: string[]; missing: string[] } {
   const out = new Set<string>();
-  let allFiles: string[] | null = null;
+  const missing: string[] = [];
   for (const pattern of patterns) {
-    if (!/[*?{}[\]]/.test(pattern)) {
-      if (existsSync(pattern)) out.add(pattern);
-      continue;
-    }
-    if (allFiles === null) {
-      allFiles = [];
-      walk(".", "", allFiles);
-    }
-    const normalized = pattern.split(sep).join("/").replace(/^\.\//, "");
-    const matcher = globToRegExp(normalized);
-    for (const file of allFiles) {
-      if (matcher.test(file)) out.add(file);
+    const expanded = expandBraces(pattern);
+    for (const p of expanded) {
+      if (GLOB_CHARS.test(p)) {
+        for (const file of matchGlob(p)) out.add(file);
+      } else if (existsSync(p)) {
+        out.add(p);
+      } else if (expanded.length === 1) {
+        missing.push(p);
+      }
     }
   }
-  return [...out];
+  return { files: [...out], missing };
 }
 
 export interface RunIO {
   /** Sink for output lines (defaults to console.log). */
   write?: (line: string) => void;
+  /** Sink for error lines such as invalid arguments (defaults to console.error). */
+  error?: (line: string) => void;
 }
 
 /** Programmatic CLI entry. Returns the process exit code. */
 export async function run(argv: string[], io: RunIO = {}): Promise<number> {
   const write = io.write ?? ((s: string) => console.log(s));
+  const error = io.error ?? ((s: string) => console.error(s));
   const args = parseArgs(argv);
 
   if (args.help) {
@@ -190,13 +286,21 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
     return 0;
   }
 
-  const files = expandGlobs(args.files);
+  if (args.error !== null) {
+    error(`Error: ${args.error}`);
+    error("Run agents-md-lint --help for usage.");
+    return 2;
+  }
+
+  const { files, missing } = expandGlobs(args.files);
   if (files.length === 0) {
     write(`No files matched: ${args.files.join(", ")}`);
     return 1;
   }
+  for (const file of missing) error(`File not found: ${file}`);
 
   const results: LintResult[] = [];
+  const loadReports: LoadReport[] = [];
   for (const file of files) {
     let content = readFileSync(file, "utf8");
     if (args.fix) {
@@ -225,6 +329,15 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
     if (args.quiet) {
       result.findings = result.findings.filter((f) => f.severity !== "info");
     }
+    if (args.explainLoad) {
+      const report = explainLoad(
+        file,
+        args.root ?? process.cwd(),
+        Buffer.byteLength(content, "utf8"),
+      );
+      result.load = report.tools;
+      loadReports.push(report);
+    }
     results.push(result);
   }
 
@@ -232,9 +345,11 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
     write(formatJson(results));
   } else {
     write(formatText(results));
+    loadReports.forEach((report, i) => write(formatLoadText(results[i]!.file, report)));
   }
 
   const summary = summarize(results);
+  if (missing.length > 0) return 1;
   if (summary.errors > 0) return 1;
   if (args.strict && summary.warnings > 0) return 1;
   if (args.maxWarnings !== null && summary.warnings > args.maxWarnings) {
