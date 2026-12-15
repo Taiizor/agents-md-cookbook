@@ -21,7 +21,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "bun build ./src/cli.ts ./src/index.ts --outdir dist --target node --format esm && bunx tsc --emitDeclarationOnly --outDir dist",
+    "build": "bun -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && bun build ./src/cli.ts ./src/index.ts --outdir dist --target node --format esm && bunx tsc --emitDeclarationOnly --outDir dist",
     "test": "bun test",
     "typecheck": "bunx tsc --noEmit",
     "prepublishOnly": "bun run build"

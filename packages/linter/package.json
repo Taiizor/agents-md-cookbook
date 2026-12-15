@@ -22,7 +22,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "bun build ./src/cli.ts ./src/index.ts --outdir ./dist --target node --format esm --splitting && bunx tsc --emitDeclarationOnly --outDir dist",
+    "build": "bun -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && bun build ./src/cli.ts ./src/index.ts --outdir ./dist --target node --format esm --splitting && bunx tsc --emitDeclarationOnly --outDir dist",
     "test": "bun test",
     "prepublishOnly": "bun run build"
   },
