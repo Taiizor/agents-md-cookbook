@@ -1,13 +1,15 @@
 name: Sync bun lockfile
 
 # Why this exists:
-# Dependabot's `npm` ecosystem bumps versions in package.json but does NOT
-# update bun.lock, and its `bun` ecosystem can't update the lockfile reliably in
-# a workspace (dependabot-core#14223). That leaves bun.lock stale on every
-# Dependabot PR, so `bun install --frozen-lockfile` fails in CI.
+# Dependabot used to run this repo under its `npm` ecosystem, which bumps
+# package.json but never touches bun.lock. It now uses the `bun` ecosystem,
+# which updates bun.lock itself (its workspace bug, dependabot-core#14223, was
+# fixed in 2026-09). This workflow stays as a safety net: if a Dependabot PR
+# still leaves bun.lock stale, `bun install --frozen-lockfile` would fail.
 #
-# This workflow regenerates bun.lock on Dependabot PRs and pushes it back to the
-# PR branch, keeping the lockfile in sync so the post-merge frozen check passes.
+# It regenerates bun.lock on Dependabot PRs and pushes it back to the PR
+# branch, keeping the lockfile in sync so the post-merge frozen check passes.
+# When the lockfile is already in sync it does nothing.
 # Note: the commit is pushed with GITHUB_TOKEN, which by design does not
 # re-trigger CI — ci.yml already tolerates Dependabot's stale lockfile, so the
 # PR stays green without a re-run.

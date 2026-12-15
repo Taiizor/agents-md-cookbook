@@ -67,6 +67,15 @@ const results = lintAll(["AGENTS.md", "packages/api/AGENTS.md"]);
     format: "text"
 ```
 
+| Input | Default | Description |
+| ----- | ------- | ----------- |
+| `path` | `AGENTS.md` | File or glob to lint. |
+| `root` | *(empty)* | Repo root; enables the freshness rules (same as `--root`). |
+| `strict` | `false` | Treat warnings as errors. |
+| `max-warnings` | *(empty)* | Fail if warnings exceed this count. |
+| `format` | `text` | `text` or `json`. |
+| `version` | `1` | npm version or range of `agents-md-lint` to run (for example `1.0.2`). |
+
 ## Rules
 
 Standalone rules run everywhere. **Freshness** rules run only with `--root` (repo-context mode).

@@ -23,8 +23,8 @@ jobs:
           bun-version: latest
 
       - name: Install dependencies
-        # Dependabot bumps package.json without updating bun.lock; its PRs get
-        # the lockfile regenerated and committed by dependabot-lockfile.yml.
+        # A Dependabot PR can still land with a stale bun.lock, which
+        # dependabot-lockfile.yml regenerates and commits as a safety net.
         # Allow the lockfile to drift for those runs; enforce it for everyone
         # else so a stale lockfile never reaches main unnoticed.
         env:
@@ -87,9 +87,102 @@ jobs:
         run: bun test
         working-directory: packages/linter
 
+      - name: Typecheck linter
+        run: bunx tsc --noEmit -p tsconfig.json
+        working-directory: packages/linter
+
       - name: Build linter
         run: bun run build
         working-directory: packages/linter
 
+      - name: Build migrate
+        run: bun run build
+        working-directory: packages/migrate
+
+      - name: Run migrate unit tests
+        # Runs after the build: test/build.test.ts executes the built CLI
+        # under node, which ubuntu-latest ships preinstalled.
+        run: bun test
+        working-directory: packages/migrate
+
+      - name: Typecheck migrate
+        run: bun run typecheck
+        working-directory: packages/migrate
+
       - name: Self-dogfood — lint all templates with agents-md-lint
         run: bun packages/linter/dist/cli.js "templates/**/AGENTS.md" --format text
+
+  node-smoke:
+    # Installs the packed tarballs the way users get them and runs the CLIs
+    # through node_modules/.bin, which is a symlink. A broken entry check makes
+    # a CLI exit 0 without doing anything, and only shows up on this path.
+    name: Packed CLIs under Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install dependencies
+        # See the markdown job above: tolerate Dependabot's stale lockfile,
+        # enforce a frozen lockfile for all other actors.
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ "$ACTOR" = "dependabot[bot]" ]; then
+            bun install
+          else
+            bun install --frozen-lockfile
+          fi
+
+      - name: Build and pack both CLIs
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkgs"
+          for pkg in linter migrate; do
+            (cd "packages/$pkg" && bun run build && npm pack --pack-destination "$RUNNER_TEMP/pkgs")
+          done
+
+      - name: Install the tarballs into a scratch project
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/pkgs/*.tgz
+
+      - name: agents-md-lint runs through its bin symlink
+        run: |
+          cd "$RUNNER_TEMP/smoke"
+          fixtures="$GITHUB_WORKSPACE/packages/linter/test/fixtures"
+          # A clean file must print a report and exit 0.
+          out=$(./node_modules/.bin/agents-md-lint "$fixtures/good/AGENTS.md")
+          echo "$out"
+          if ! grep -q "score" <<< "$out"; then
+            echo "::error::agents-md-lint printed no report (silent no-op)"
+            exit 1
+          fi
+          # A stub under --strict must fail.
+          if ./node_modules/.bin/agents-md-lint "$fixtures/stub/AGENTS.md" --strict; then
+            echo "::error::agents-md-lint exited 0 on a file that must fail"
+            exit 1
+          fi
+
+      - name: agents-md-migrate runs through its bin symlink
+        run: |
+          cd "$RUNNER_TEMP/smoke"
+          mkdir proj
+          echo "Smoke rule from cursorrules." > proj/.cursorrules
+          ./node_modules/.bin/agents-md-migrate --root proj
+          grep -q "Smoke rule from cursorrules." proj/AGENTS.md

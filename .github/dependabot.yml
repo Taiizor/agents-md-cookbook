@@ -4,11 +4,12 @@ version: 2
 
 updates:
   # JavaScript / TypeScript dependencies across the Bun workspace.
-  # The npm ecosystem reads the root bun.lock, so a single "/" entry covers
-  # the root manifest plus every package under packages/*. It bumps the
-  # manifests but does NOT update bun.lock, so .github/workflows/
-  # dependabot-lockfile.yml regenerates and commits the lockfile on each PR.
-  - package-ecosystem: "npm"
+  # The bun ecosystem reads the root bun.lock, so a single "/" entry covers
+  # the root manifest plus every package under packages/*, and it updates
+  # bun.lock in the same PR. (The npm ecosystem refuses Bun-only repos and
+  # failed every run from 2026-09-28 on.) .github/workflows/
+  # dependabot-lockfile.yml stays as a safety net for a stale lockfile.
+  - package-ecosystem: "bun"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -21,7 +22,7 @@ updates:
       prefix-development: "chore(deps-dev)"
     groups:
       # Batch low-risk updates into one PR; majors still open individually.
-      npm-minor-and-patch:
+      js-minor-and-patch:
         applies-to: version-updates
         update-types:
           - "minor"

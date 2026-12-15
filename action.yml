@@ -9,6 +9,10 @@ inputs:
     description: File or glob to lint.
     required: false
     default: "AGENTS.md"
+  root:
+    description: Repo root for the freshness rules (referenced paths and scripts). Empty disables them.
+    required: false
+    default: ""
   strict:
     description: Treat warnings as errors (true/false).
     required: false
@@ -21,19 +25,35 @@ inputs:
     description: Output format (text or json).
     required: false
     default: "text"
+  version:
+    description: agents-md-lint version or semver range to run from npm (e.g. "1" or "1.0.2").
+    required: false
+    default: "1"
 runs:
   using: composite
   steps:
     - name: Run agents-md-lint
       shell: bash
+      # Inputs reach the script only through env vars, never through ${{ }}
+      # interpolation, so a crafted input can't inject shell code.
+      env:
+        AML_PATH: ${{ inputs.path }}
+        AML_ROOT: ${{ inputs.root }}
+        AML_STRICT: ${{ inputs.strict }}
+        AML_MAX_WARNINGS: ${{ inputs.max-warnings }}
+        AML_FORMAT: ${{ inputs.format }}
+        AML_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        ARGS=("${{ inputs.path }}")
-        if [ "${{ inputs.strict }}" = "true" ]; then
+        ARGS=("$AML_PATH")
+        if [ -n "$AML_ROOT" ]; then
+          ARGS+=("--root" "$AML_ROOT")
+        fi
+        if [ "$AML_STRICT" = "true" ]; then
           ARGS+=("--strict")
         fi
-        if [ -n "${{ inputs.max-warnings }}" ]; then
-          ARGS+=("--max-warnings" "${{ inputs.max-warnings }}")
+        if [ -n "$AML_MAX_WARNINGS" ]; then
+          ARGS+=("--max-warnings" "$AML_MAX_WARNINGS")
         fi
-        ARGS+=("--format" "${{ inputs.format }}")
-        npx --yes agents-md-lint "${ARGS[@]}"
+        ARGS+=("--format" "$AML_FORMAT")
+        npx --yes "agents-md-lint@${AML_VERSION}" "${ARGS[@]}"

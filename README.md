@@ -15,15 +15,17 @@ purpose, leads with runnable commands, and is checked by our own linter.
 
 `AGENTS.md` is a single Markdown file at your repo root that tells coding agents
 how to build, test, and behave in your project. It is stewarded by the Linux
-Foundation's Agentic AI Foundation, lives in 60,000+ repositories, and is read
-natively by 24+ tools. One file, every agent.
+Foundation's Agentic AI Foundation, is used by 60k+ open-source projects (per
+[agents.md](https://agents.md/)), and is read natively by 20+ tools. One file,
+every agent.
 
 ---
 
 ## 30-second value prop
 
-- **Tool-agnostic.** One `AGENTS.md` works across Cursor, Codex, Copilot,
-  Windsurf, Cline, Zed, Jules, Amp, and more. See the full
+- **Tool-agnostic.** One `AGENTS.md` works across Claude Code, Codex,
+  Copilot, Grok Build (formerly Cursor), Devin Desktop (formerly Windsurf),
+  Antigravity, Cline, Zed, Jules, Amp, and more. See the full
   [compatibility matrix](./COMPATIBILITY.md).
 - **Tested, not vibes.** Templates follow evidence from GitHub's 2,500-repo
   study, ETH Zurich's AGENTbench, and Augment's golden-PR eval — and CI lints
@@ -77,19 +79,20 @@ natively by 24+ tools. One file, every agent.
 
 | Tool | Reads `AGENTS.md`? |
 | --- | --- |
-| Cursor | NATIVE |
+| Claude Code | NATIVE (only while no `CLAUDE.md` / `CLAUDE.local.md` exists) |
+| Grok Build (formerly Cursor) | NATIVE |
 | OpenAI Codex | NATIVE |
-| GitHub Copilot (coding agent) | NATIVE |
-| Windsurf / Cascade | NATIVE |
+| GitHub Copilot cloud agent | NATIVE |
+| GitHub Copilot (VS Code chat) | NATIVE |
+| Antigravity / Antigravity CLI | NATIVE |
+| Devin Desktop (formerly Windsurf) | NATIVE |
 | Cline | NATIVE |
 | Zed | NATIVE (first-match) |
 | Amp | NATIVE |
 | Google Jules | NATIVE |
-| opencode / RooCode | NATIVE |
-| Claude Code | ADAPTER (symlink / `@AGENTS.md`) |
+| opencode | NATIVE |
 | Aider | ADAPTER (`--read AGENTS.md`) |
 | Gemini CLI | CONFIG (opt-in) |
-| Copilot (VS Code chat) | CONFIG (experimental) |
 
 Full mechanism, nesting behavior, own-file fallbacks, and sources are in
 **[COMPATIBILITY.md](./COMPATIBILITY.md)** (with a dated last-verified line).

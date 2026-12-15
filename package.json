@@ -1,6 +1,6 @@
 {
   "name": "agents-md-cookbook",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The tested, tool-agnostic AGENTS.md kit.",
   "license": "MIT",

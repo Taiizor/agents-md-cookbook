@@ -4,10 +4,11 @@ import {
   writeFileSync,
   existsSync,
   readdirSync,
+  realpathSync,
   type Dirent,
 } from "node:fs";
 import { sep } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { lint } from "./index.ts";
 import { applyFixes } from "./fix.ts";
 import { runAgnix } from "./engine-agnix.ts";
@@ -242,13 +243,19 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
   return 0;
 }
 
-// Direct-execution entry (node dist/cli.js ...).
-// Works under both bun and plain node: compare the invoked script to this module.
-function isMainModule(): boolean {
-  const entry = process.argv[1];
+// Direct-execution entry (node dist/cli.js ..., npx, node_modules/.bin).
+// Package managers expose the bin as a symlink (node_modules/.bin/agents-md-lint
+// -> ../agents-md-lint/dist/cli.js). Node resolves the main module through that
+// link, so import.meta.url is the real path while process.argv[1] is the link.
+// Comparing the raw strings made every symlinked invocation exit 0 without
+// linting anything; compare the resolved real paths of both instead.
+export function isMainModule(
+  entry: string | undefined = process.argv[1],
+  moduleUrl: string = import.meta.url,
+): boolean {
   if (!entry) return false;
   try {
-    return pathToFileURL(entry).href === import.meta.url;
+    return realpathSync(entry) === realpathSync(fileURLToPath(moduleUrl));
   } catch {
     return false;
   }
