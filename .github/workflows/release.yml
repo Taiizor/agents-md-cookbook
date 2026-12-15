@@ -7,10 +7,13 @@ name: Release
 # Versions are lockstep: the tag must equal the version in package.json,
 # packages/linter/package.json and packages/migrate/package.json.
 #
-# npm auth: configure npm trusted publishing for both packages (npmjs.com ->
-# package -> Settings -> Trusted publisher: this repo, workflow release.yml).
-# Provenance attestations are then generated automatically. An NPM_TOKEN
-# repository secret works as a fallback when trusted publishing isn't set up.
+# npm auth: trusted publishing (OIDC) only — no token. On npmjs.com, for both
+# packages: Settings -> Trusted publisher -> GitHub Actions, this repository,
+# workflow file release.yml. A new configuration expires unless it completes a
+# publish within 48 hours, so push the tag soon after adding it. npm generates
+# provenance attestations automatically for trusted publishes. (npm is ending
+# direct publishing with bypass-2FA tokens, targeted for 2027-02-28, so there
+# is deliberately no NPM_TOKEN fallback.)
 
 on:
   push:
@@ -68,8 +71,6 @@ jobs:
           (cd packages/migrate && bun run build && bun test)
 
       - name: Publish to npm (skips versions that are already published)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for pkg in linter migrate; do
             cd "$GITHUB_WORKSPACE/packages/$pkg"
@@ -80,7 +81,7 @@ jobs:
               continue
             fi
             # prepublishOnly builds dist/ with bun before packing.
-            npm publish --provenance --access public
+            npm publish --access public
           done
 
       - name: Move the major tag (e.g. v1) to this release

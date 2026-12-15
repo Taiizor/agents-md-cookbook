@@ -100,9 +100,12 @@ Both CLIs are versioned in lockstep with the repo.
    floating major tag (`v1`) used by the GitHub Action, and creates the
    GitHub release.
 
-npm auth uses trusted publishing: on npmjs.com, add this repository and the
-`release.yml` workflow as the trusted publisher of both packages. An
-`NPM_TOKEN` repository secret works as a fallback.
+npm auth uses trusted publishing only (no token): on npmjs.com, add this
+repository and the `release.yml` workflow as the trusted publisher of both
+packages. A new trusted publisher expires unless it completes a publish within
+48 hours, so push the release tag soon after adding it. Once it works, set the
+packages' publishing access to "Require two-factor authentication and disallow
+tokens".
 
 ## Code of conduct
 
