@@ -131,6 +131,7 @@ cookbook does not vouch for the vendor's product or CLI.
 
 | Integration | Path |
 | --- | --- |
+| Primitive Systems + Node.js + SQLite | [`templates/primitive-node-worker/AGENTS.md`](./templates/primitive-node-worker/AGENTS.md) |
 | Tuurio OIDC + React + Vite | [`templates/tuurio-oidc-react-vite/AGENTS.md`](./templates/tuurio-oidc-react-vite/AGENTS.md) |
 
 ## Why AGENTS.md
